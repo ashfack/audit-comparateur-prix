@@ -121,6 +121,7 @@ def scanner_view(data):
         st.text(draft.text)
     st.warning(t("scan.check_note"))
     st.caption(t("scan.prefill_note"))
+    st.caption(t("scan.financial_prefill_note"))
     store = st.text_input(t("scan.store"), key="scan_store")
     city = st.text_input(t("scan.city"), key="scan_city")
     date_text = st.text_input(
@@ -138,7 +139,9 @@ def scanner_view(data):
     total_text = st.text_input(
         t("scan.total"), value=str(draft.total) if draft.total is not None else "", key="scan_total"
     )
-    loyalty = st.text_input(t("scan.loyalty"), key="scan_loyalty")
+    loyalty = st.text_input(
+        t("scan.loyalty"), value=str(draft.loyalty) if draft.loyalty is not None else "", key="scan_loyalty"
+    )
     if st.button(t("scan.add_line"), key="scan_add_line"):
         previous = st.session_state.get("scan_last_rows", [])
         st.session_state["scan_row_seed"] = previous + [
@@ -190,7 +193,7 @@ def scanner_view(data):
                     if line.net_amount is not None and line.discount_amount is not None
                     else None
                 ),
-                "loyalty_amount": None,
+                "loyalty_amount": line.loyalty_amount,
                 "is_voided": False,
             }
             for line in draft.lines

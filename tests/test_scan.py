@@ -218,4 +218,61 @@ def test_discount_only_assigned_to_an_unambiguous_single_line(raw):
     single = draft(["LAIT PACK 1 x 4,00 4,00", "Remise immédiate 1,00-"])
     assert single.lines[0].discount_amount == 1
     repeated = draft(["LAIT PACK 1 x 4,00 4,00", "Remise immédiate -1,00", "LAIT PACK 1 x 4,00 4,00"])
-    assert all(line.discount_amount is None for line in repeated.lines)
+    assert len(repeated.lines) == 1
+    assert repeated.lines[0].discount_amount == 1
+    assert repeated.lines[0].net_amount == 8
+
+
+def test_discount_details_reconcile_and_fidelity_total_is_not_allocated(raw):
+    data, _ = normalize_master(raw)
+    values = [
+        "LAIT PACK 2 x 2,00 4,00",
+        "POIRE 1,00",
+        "Total 3 articles 5,00",
+        "Bon immediat 1,00",
+        "Reste à payer 4,00",
+        "BONS DE REDUCTION",
+        "LAIT PACK (Lot de 2) 1,00",
+        "Total Bon immediat 1,00",
+        "Vous venez d'obtenir : 3,00 €",
+    ]
+    draft = parse_ocr(
+        [TextLine(value, 1, i * 20, 0) for i, value in enumerate(values)], data.products, data.product_aliases
+    )
+    assert (draft.gross, draft.discount, draft.total, draft.loyalty) == (5, 1, 4, 3)
+    assert [line.discount_amount for line in draft.lines] == [1, 0]
+    assert all(line.loyalty_amount is None for line in draft.lines)
+
+
+def test_unreconciled_receipt_does_not_assign_unexplained_discount_or_zero(raw):
+    data, _ = normalize_master(raw)
+    values = ["LAIT PACK 4,00", "Total avant remises 5,00", "Total a payer 4,00"]
+    draft = parse_ocr(
+        [TextLine(value, 1, i * 20, 0) for i, value in enumerate(values)], data.products, data.product_aliases
+    )
+    assert draft.discount == 1
+    assert draft.lines[0].discount_amount is None
+
+
+def test_repeated_items_are_grouped_without_losing_discount(raw):
+    data, _ = normalize_master(raw)
+    values = [
+        "LAIT PACK 1 x 2,00 2,00",
+        "Remise immédiate -1,00",
+        "LAIT PACK 1 x 2,00 2,00",
+        "Total avant remises 4,00",
+        "Total a payer 3,00",
+    ]
+    draft = parse_ocr(
+        [TextLine(value, 1, i * 20, 0) for i, value in enumerate(values)], data.products, data.product_aliases
+    )
+    (line,) = draft.lines
+    assert (line.quantity, line.total_quantity, line.net_amount, line.discount_amount) == (2, 16, 4, 1)
+
+
+def test_store_wide_discount_is_not_assigned_to_the_last_unknown_line(raw):
+    from grocery_audit.scan import SuggestedLine, reconcile_financials
+
+    lines = [SuggestedLine("POMME", 2, (), discount_amount=1), SuggestedLine("POIRE", 3, ())]
+    result, _, _, _ = reconcile_financials(lines, [], [], 5, 3, 2, None)
+    assert result[1].discount_amount is None

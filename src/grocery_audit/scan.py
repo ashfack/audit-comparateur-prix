@@ -33,6 +33,7 @@ class SuggestedLine:
     total_quantity: float | None = None
     unit: str = ""
     discount_amount: float | None = None
+    loyalty_amount: float | None = None
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class Draft:
     text: str
     gross: float | None = None
     discount: float | None = None
+    loyalty: float | None = None
 
 
 def clean_label(value):
@@ -154,6 +156,91 @@ def clean_discount_text(value):
     return normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
 
 
+def reconcile_financials(lines, discounts, coupons, gross, total, discount, loyalty):
+    """Regroupe uniquement des lignes identiques contiguës, puis rapproche les remises."""
+    groups = []
+    for index, line in enumerate(lines):
+        if (
+            groups
+            and clean_label(groups[-1][0].raw_label) == clean_label(line.raw_label)
+            and groups[-1][0].selected == line.selected
+        ):
+            groups[-1][1].append(index)
+        else:
+            groups.append([line, [index]])
+    combined = []
+    for line, indices in groups:
+        members = [lines[i] for i in indices]
+        if len(members) > 1:
+
+            def total_if_known(field):
+                values = [getattr(item, field) for item in members]
+                return round(sum(values), 6) if all(value is not None for value in values) else None
+
+            line = replace(
+                line,
+                net_amount=total_if_known("net_amount"),
+                quantity=total_if_known("quantity"),
+                total_quantity=total_if_known("total_quantity"),
+            )
+        values = [amount for i, amount in discounts if i in indices]
+        if values and line.net_amount is not None and sum(values) <= line.net_amount:
+            line = replace(line, discount_amount=round(sum(values), 2))
+        combined.append(line)
+    for label, amount in coupons:
+        # La description du bon peut omettre le conditionnement ou ajouter « lot de 2 ».
+        coupon = re.sub(r"\s*\((?:LOT DE \d+|X\d+)\)\s*$", "", label, flags=re.I)
+        needle = clean_label(coupon)
+        if not needle:
+            continue
+        matches = []
+        for index, line in enumerate(combined):
+            target = clean_label(line.raw_label)
+            if not target:
+                continue
+            score = 1.0 if needle == target else SequenceMatcher(None, needle, target).ratio()
+            if target.startswith(needle + " ") or needle.startswith(target + " "):
+                score = max(score, 0.9)
+            matches.append((score, index))
+        matches.sort(reverse=True)
+        if matches and matches[0][0] >= 0.82 and (len(matches) == 1 or matches[0][0] - matches[1][0] >= 0.08):
+            index = matches[0][1]
+            line = combined[index]
+            if line.discount_amount is None and line.net_amount is not None and amount <= line.net_amount:
+                combined[index] = replace(line, discount_amount=amount)
+    line_gross = sum(line.net_amount for line in combined if line.net_amount is not None)
+    complete = bool(combined) and all(line.net_amount is not None for line in combined)
+    if (
+        gross is None
+        and complete
+        and total is not None
+        and abs(line_gross - total) <= 0.01
+        and discount in (None, 0)
+    ):
+        gross, discount = total, 0.0
+    if discount is None and gross is not None and total is not None and gross >= total:
+        discount = round(gross - total, 2)
+    if complete and gross is not None and abs(line_gross - gross) <= 0.01 and discount is not None:
+        accounted = round(sum(line.discount_amount or 0 for line in combined), 2)
+        unknown = [i for i, line in enumerate(combined) if line.discount_amount is None]
+        remaining = round(discount - accounted, 2)
+        if len(combined) == 1 and len(unknown) == 1 and 0 <= remaining <= combined[unknown[0]].net_amount:
+            index = unknown[0]
+            combined[index] = replace(combined[index], discount_amount=remaining)
+            remaining = 0
+        if abs(remaining) <= 0.01:
+            combined = [
+                replace(line, discount_amount=0.0) if line.discount_amount is None else line
+                for line in combined
+            ]
+    # Zéro est une proposition explicite si aucun avantage acquis n'a été détecté.
+    if loyalty is None:
+        loyalty = 0.0
+    if loyalty == 0:
+        combined = [replace(line, loyalty_amount=0.0) for line in combined]
+    return combined, gross, discount, loyalty
+
+
 def parse_ocr(lines, products, aliases, observed_aliases=None):
     # L’OCR sépare fréquemment libellé et prix en blocs distincts.
     # Regrouper les blocs de même hauteur en conservant l’ordre gauche-droite.
@@ -171,21 +258,36 @@ def parse_ocr(lines, products, aliases, observed_aliases=None):
         for group in groups
     ]
     date, total, found = None, None, []
-    gross, discount = None, None
+    gross, discount, loyalty = None, None, None
     total_priority = 0
     items_finished = False
     previous = ""
     line_discounts = []
+    coupons = []
+    in_coupons = False
     previous_item = False
     price_pattern = re.compile(r"^(.+?)\s+(-?\d+[.,]\d{2})\s*(?:€|EUR)?\s*$", re.I)
     date_pattern = re.compile(r"\b(\d{1,2})[./ -]+(\d{1,2})[./ -]+(\d{2,4})\b")
     for value in texts:
         discount_line = re.search(
-            r"\bREMISE\s+IMMEDIATE\s+(-?\d+[.,]\d{2})-?\s*(?:€|EUR)?\s*$", clean_discount_text(value), re.I
+            r"(?:^\s*(?:\d+\s+)?REMISE(?:\s+IMMEDIATE)?\s+)(-?\d+[.,]\d{2})-?\s*(?:€|EUR)?\s*$",
+            clean_discount_text(value),
+            re.I,
         )
         if discount_line and previous_item and found:
             line_discounts.append((len(found) - 1, abs(parse_amount(discount_line.group(1)))))
-        previous_item = False
+        quantity_detail = bool(re.fullmatch(r"\s*\d+\s*[xX×]\s*\d+[.,]\d{2}\s*(?:€|EUR)?\s*", value))
+        if not quantity_detail:
+            previous_item = False
+        upper_line = clean_label(value)
+        if "BONS DE REDUCTION" in upper_line:
+            in_coupons = True
+        elif in_coupons and ("TOTAL BON" in upper_line or "AVANTAGES" in upper_line):
+            in_coupons = False
+        if re.search(r"VOUS VENEZ D OBTENIR", upper_line) and re.search(r"(?:€|EUR|EUROS)", value, re.I):
+            money = re.search(r"(\d+[.,]\d{2})\s*(?:€|EUR|EUROS)", value, re.I)
+            if money:
+                loyalty = parse_amount(money.group(1))
         match = date_pattern.search(value)
         if match and date is None:
             day, month, year = match.groups()
@@ -204,6 +306,8 @@ def parse_ocr(lines, products, aliases, observed_aliases=None):
             label, number = match.groups()
             amount = parse_amount(number)
             upper = clean_label(label)
+            if in_coupons and not upper.startswith("TOTAL"):
+                coupons.append((label, amount))
             if re.search(r"\bTOTAL AVANT REMISES\b|\bTOTAL \d+ ARTICLES?\b", upper):
                 gross = amount
             elif re.search(r"\bTOTAL REMISES? (?:IMMEDIATES?|IMMEDIAT)\b", upper):
@@ -237,19 +341,14 @@ def parse_ocr(lines, products, aliases, observed_aliases=None):
                     )
                     previous_item = True
         previous = value
-    for index, amount in line_discounts:
-        line = found[index]
-        if (
-            line.net_amount is not None
-            and amount <= line.net_amount
-            and sum(clean_label(other.raw_label) == clean_label(line.raw_label) for other in found) == 1
-        ):
-            found[index] = replace(line, discount_amount=amount)
     if gross is not None and total is not None and gross >= total:
         calculated_discount = round(gross - total, 2)
         if discount is None or abs(discount - calculated_discount) > 0.01:
             discount = calculated_discount
-    return Draft(date, total, tuple(found), "\n".join(texts), gross, discount)
+    found, gross, discount, loyalty = reconcile_financials(
+        found, line_discounts, coupons, gross, total, discount, loyalty
+    )
+    return Draft(date, total, tuple(found), "\n".join(texts), gross, discount, loyalty)
 
 
 OCR_LOCK = Lock()
