@@ -192,3 +192,18 @@ git show 88452e9:dist/audit-tickets.html > /tmp/audit-google-sites.html
 
 Il n’y a plus d’assemblage de HTML, de gestion manuelle du DOM, ni de dépendance
 Node.js pour lancer ou tester la version Streamlit.
+
+
+### Prototype de scan de tickets
+
+L’onglet « Scanner un ticket » extrait directement le texte des pages PDF qui en contiennent ; les photos et pages sans texte sont lues localement avec PaddleOCR. Il propose ensuite un brouillon à vérifier et corriger. Il accepte une photo prise par caméra ou un fichier JPEG, PNG ou PDF (10 Mo et 5 pages maximum). La reconnaissance est approximative : vérifiez les lignes, montants, quantités et produits avant toute utilisation. Le rapprochement avec le catalogue reste une suggestion à sélectionner. Le brouillon est affiché dans l’application ; il n’est pas écrit dans le master ou sur Drive. Les images et corrections restent en mémoire de session.
+
+Pour activer l’onglet, définissez `SCAN_PASSWORD` dans les secrets Streamlit. En local, créez `.streamlit/secrets.toml` (sans le versionner) :
+
+```toml
+SCAN_PASSWORD = "choisir-un-mot-de-passe"
+```
+
+Sur Streamlit Community Cloud, ajoutez la même clé dans les secrets de l’application. Ce mot de passe protège l’accès à l’interface de scan ; il ne remplace pas un système complet de gestion des utilisateurs. Les modèles CPU sont téléchargés au premier usage depuis la source officielle BOS et mis en cache temporairement. La première lecture nécessite une connexion et peut être longue. `packages.txt` fournit les bibliothèques système pour Linux.
+
+Sur les exemples testés en local, la lecture a pris plusieurs secondes par photo et moins d’une seconde pour les deux PDF contenant du texte. Les PDF sans texte utilisent l’OCR et peuvent consommer davantage de mémoire ; avant cette optimisation, le pic observé sur deux PDF de deux pages atteignait environ 1,6 Go. La disponibilité et la consommation mémoire sur Streamlit Community Cloud restent à vérifier après déploiement.

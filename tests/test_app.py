@@ -32,6 +32,7 @@ def test_native_views_and_filter_reruns_do_not_refetch(raw, monkeypatch):
         "Comparateur",
         "Tickets",
         "Catalogue et alias",
+        "Scanner un ticket",
     ]
     assert at.metric[3].value == "29,83 €"
     assert not at.get("file_uploader")
@@ -114,3 +115,25 @@ def test_optional_metadata_and_malformed_alias_lists_do_not_break_views(raw, mon
     aliases = frame(at, "quantity_per_item")["raw_aliases"].tolist()
     assert len(aliases[0]) == 0
     assert list(aliases[1]) == ["CHIPS"]
+
+
+def test_scanner_password_gate_and_language_change_do_not_reload_master(raw, monkeypatch):
+    loader = Mock(return_value=snapshot(raw))
+    monkeypatch.setattr(source, "fetch_master", loader)
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.run()
+    assert at.text_input(key="scan_password")
+    assert not at.get("file_uploader")
+    at.text_input(key="scan_password").set_value("incorrect")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    assert at.error and not at.get("file_uploader")
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    assert not at.exception
+    assert at.radio(key="scan_source").value == "camera"
+    at.radio(key="scan_source").set_value("file").run()
+    assert at.get("file_uploader")
+    at.selectbox(key="language").select("en").run()
+    assert not at.exception and at.radio(key="scan_source").value == "file"
+    assert loader.call_count == 1

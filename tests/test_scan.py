@@ -1,0 +1,167 @@
+"""Prototype OCR : les données proviennent toujours d’exemples fictifs."""
+
+import io
+import json
+from unittest.mock import patch
+
+from PIL import Image
+
+from grocery_audit.data import normalize_master
+from grocery_audit.scan import TextLine, parse_ocr, product_candidates, read_document, recognize
+from grocery_audit.scan_preview import make_preview
+
+
+def test_spatial_blocks_are_grouped_without_silent_product_assignment(raw):
+    data, _ = normalize_master(raw)
+    lines = [
+        TextLine("MILK", 0.9, 10, 5, 10),
+        TextLine("2,50€", 0.9, 12, 100, 10),
+        TextLine("TOTAL A PAYER", 0.9, 30, 5, 10),
+        TextLine("2,50€", 0.9, 31, 100, 10),
+    ]
+    draft = parse_ocr(lines, data.products, data.product_aliases)
+    assert draft.total == 2.5 and draft.lines[0].raw_label == "MILK"
+    assert "MILK" in product_candidates("LAIT PACK", data.products, data.product_aliases)
+    assert draft.lines[0].candidates == product_candidates("MILK", data.products, data.product_aliases)
+
+
+def test_image_decoding_and_fake_engine():
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 20), "white").save(buffer, format="PNG")
+    assert read_document(buffer.getvalue())[0].shape == (20, 40, 3)
+
+    class Result:
+        json = {"res": {"rec_texts": ["LAIT"], "rec_scores": [0.9], "rec_boxes": [[1, 2, 20, 12]]}}
+
+    class Engine:
+        def predict(self, image):
+            return [Result()]
+
+    with patch("grocery_audit.scan.ocr_engine", return_value=Engine()):
+        lines = recognize(buffer.getvalue())
+    assert lines == [TextLine("LAIT", 0.9, 2, 1, 10)]
+
+
+def test_preview_is_v4_receipt_and_does_not_modify_master(raw):
+    data, _ = normalize_master(raw)
+    totals = dict(
+        receipt_id="3", gross_amount="2.50", discount_amount="0", net_amount="2,50", loyalty_amount="0"
+    )
+    rows = [
+        dict(
+            include=True,
+            raw_label="LAIT",
+            quantity=1,
+            total_quantity=8,
+            unit="L",
+            gross_amount=2.5,
+            discount_amount=0,
+            net_amount=2.5,
+            loyalty_amount=0,
+            is_voided=False,
+        )
+    ]
+    output, problems = make_preview("Boutique", "Ville", "2026-11-30", totals, rows, ["MILK"], {}, data)
+    assert not problems
+    assert output["receipt"]["receipt_id"] == 3 and output["receipt"]["items"][0]["canonical_id"] == "MILK"
+    payload = dict(raw, receipts=[*raw["receipts"], output["receipt"]], summary={})
+    loaded, _ = normalize_master(payload)
+    assert len(loaded.receipts) == 3 and len(data.receipts) == 2
+    json.dumps(output, allow_nan=False)
+
+
+def test_missing_fields_and_unknown_product_do_not_create_values(raw):
+    data, _ = normalize_master(raw)
+    rows = [
+        dict(
+            include=True,
+            raw_label="",
+            quantity=None,
+            total_quantity=None,
+            unit="",
+            gross_amount=None,
+            discount_amount=None,
+            net_amount=None,
+            loyalty_amount=None,
+        )
+    ]
+    output, issues = make_preview("", "", "bad", {}, rows, [""], {}, data)
+    assert {
+        "scan.missing_store",
+        "scan.invalid_date",
+        "scan.choose_product",
+        "scan.missing_line_fields",
+        "scan.missing_label",
+        "scan.missing_receipt_id",
+    } <= set(issues)
+    assert output["receipt"]["items"][0]["canonical_id"] is None
+    assert output["receipt"]["items"][0]["gross_amount"] is None
+    json.dumps(output, allow_nan=False)
+
+
+def test_total_priority_and_multiline_product(raw):
+    data, _ = normalize_master(raw)
+    text = [
+        "POIRE 1,20",
+        "CHOCOLAT 150G",
+        "2 X 2,50€ 5,00",
+        "Total 3 articles 6,20",
+        "Reste à payer 5,20",
+        "Total Bon immediat 1,00",
+        "BONUS 2,00",
+    ]
+    draft = parse_ocr(
+        [TextLine(line, 1, index * 20, 0) for index, line in enumerate(text)],
+        data.products,
+        data.product_aliases,
+    )
+    assert draft.total == 5.2
+    assert len(draft.lines) == 2
+    assert draft.lines[1].raw_label.startswith("CHOCOLAT 150G")
+    assert draft.lines[1].net_amount == 5.0
+
+
+def make_text_pdf():
+    # Le montant est volontairement déclaré avant son libellé dans le flux du PDF.
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    content = b"BT /F1 12 Tf 200 200 Td (5.20) Tj ET BT /F1 12 Tf 20 200 Td (Total a payer) Tj ET BT /F1 12 Tf 20 250 Td (POIRE 1.20) Tj ET"
+    objects.append(b"<< /Length %d >>\nstream\n" % len(content) + content + b"\nendstream")
+    data = b"%PDF-1.4\n"
+    offsets = [0]
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += b"%d 0 obj\n" % number + obj + b"\nendobj\n"
+    start = len(data)
+    data += b"xref\n0 6\n0000000000 65535 f \n"
+    data += b"".join(b"%010d 00000 n \n" % offset for offset in offsets[1:])
+    data += b"trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" % start
+    return data
+
+
+def test_pdf_text_uses_visual_positions_without_ocr(raw):
+    import pytest
+
+    pytest.importorskip("pypdfium2")
+    data, _ = normalize_master(raw)
+    with patch("grocery_audit.scan.ocr_engine", side_effect=AssertionError("OCR should not run")):
+        lines = recognize(make_text_pdf())
+    draft = parse_ocr(lines, data.products, data.product_aliases)
+    assert draft.total == 5.2
+    assert len(draft.lines) == 1 and "POIRE" in draft.lines[0].raw_label
+
+
+def test_image_only_pdf_falls_back_to_ocr():
+    import pytest
+
+    pytest.importorskip("pypdfium2")
+    buffer = io.BytesIO()
+    Image.new("RGB", (40, 20), "white").save(buffer, format="PDF")
+    expected = [TextLine("IMAGE", 0.9, 0, 0)]
+    with patch("grocery_audit.scan.ocr_images", return_value=expected) as ocr:
+        assert recognize(buffer.getvalue()) == expected
+    assert ocr.call_count == 1

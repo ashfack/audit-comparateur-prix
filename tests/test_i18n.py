@@ -40,6 +40,7 @@ def test_language_switch_retains_filters_and_snapshot(raw, monkeypatch):
         "Price comparison",
         "Receipts",
         "Catalogue and aliases",
+        "Scan receipt",
     ]
     assert at.selectbox(key="filter_store").value == "Magasin B"
     assert at.metric[3].value == "2,38 €"

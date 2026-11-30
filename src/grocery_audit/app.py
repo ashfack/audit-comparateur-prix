@@ -13,6 +13,7 @@ from grocery_audit.views.comparator import comparator_view
 from grocery_audit.views.dashboard import dashboard_view
 from grocery_audit.views.filters import filters_view
 from grocery_audit.views.tickets import tickets_view
+from grocery_audit.views.scanner import scanner_view
 
 
 def main():
@@ -80,12 +81,18 @@ def main():
     tickets, items, basis = select_data(data, selected)
     st.caption(t(basis) + t("ui.voided_lines_excluded"))
     tabs = st.tabs(
-        [t("ui.dashboard"), t("ui.price_comparison"), t("ui.receipts"), t("ui.catalogue_and_aliases")]
+        [
+            t("ui.dashboard"),
+            t("ui.price_comparison"),
+            t("ui.receipts"),
+            t("ui.catalogue_and_aliases"),
+            t("ui.scan_ticket"),
+        ]
     )
     for tab, render, args in zip(
         tabs,
-        [dashboard_view, comparator_view, tickets_view, catalog_view],
-        [(tickets, items), (data, items), (tickets,), (data,)],
+        [dashboard_view, comparator_view, tickets_view, catalog_view, scanner_view],
+        [(tickets, items), (data, items), (tickets,), (data,), (data,)],
     ):
         with tab:
             render(*args)
