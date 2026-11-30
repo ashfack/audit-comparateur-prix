@@ -33,6 +33,8 @@ def next_receipt_id(receipts):
 
 def scanner_view(data):
     st.caption(t("scan.prototype_note"))
+    if st.session_state.pop("scan_save_success", False):
+        st.success(t("scan.save_success"))
     try:
         password = st.secrets.get("SCAN_PASSWORD", "")
     except (FileNotFoundError, OSError):
@@ -238,6 +240,10 @@ def scanner_view(data):
         "loyalty_amount",
     ):
         rows[field] = pd.to_numeric(rows[field], errors="coerce")
+    st.caption(t("help.quantity_summary"))
+    column_config = {key: t("scan.column_" + key) for key in rows.columns}
+    for key, help_key in (("quantity", "help.quantity_purchased"), ("total_quantity", "help.total_quantity")):
+        column_config[key] = st.column_config.NumberColumn(t("scan.column_" + key), help=t(help_key))
     edited = st.data_editor(
         rows,
         num_rows="fixed",
@@ -245,13 +251,21 @@ def scanner_view(data):
         key="scan_rows",
         width="stretch",
         disabled=["detected_amount"],
-        column_config={key: t("scan.column_" + key) for key in rows.columns},
+        column_config=column_config,
     )
     st.session_state["scan_last_rows"] = edited.to_dict("records")
     if len(edited) != len(draft.lines):
         st.info(t("scan.match_rows"))
     selected = [st.session_state.get(f"scan_product_{i}", "") for i in range(len(draft.lines))]
     new_products = {}
+    groups = sorted(
+        {product.group_id.strip() for product in data.products.values() if product.group_id.strip()},
+        key=str.casefold,
+    )
+    categories = sorted(
+        {product.category.strip() for product in data.products.values() if product.category.strip()},
+        key=str.casefold,
+    )
     for index, choice in enumerate(selected):
         if choice != "__new__":
             continue
@@ -270,20 +284,50 @@ def scanner_view(data):
         st.session_state[previous_key] = suggested_id
         cid = st.text_input(t("scan.canonical_id"), value=suggested_id, key=id_key)
         name = st.text_input(t("scan.product_name"), value=suggested_name, key=f"scan_new_name_{index}")
-        group = st.text_input(t("scan.group_id"), key=f"scan_new_group_{index}")
-        category = st.text_input(t("scan.category"), key=f"scan_new_category_{index}")
+        group = st.selectbox(
+            t("scan.group_id"),
+            groups,
+            index=None,
+            accept_new_options=True,
+            placeholder=t("scan.choose_or_add"),
+            key=f"scan_new_group_{index}",
+        )
+        category = st.selectbox(
+            t("scan.category"),
+            categories,
+            index=None,
+            accept_new_options=True,
+            placeholder=t("scan.choose_or_add"),
+            key=f"scan_new_category_{index}",
+        )
         unit = st.selectbox(t("scan.unit"), ["", "kg", "L", "unit"], key=f"scan_new_unit_{index}")
-        factor = st.number_input(t("scan.factor"), min_value=0.0, value=0.0, key=f"scan_new_factor_{index}")
+        factor = st.number_input(
+            t("scan.factor"),
+            min_value=0.0,
+            value=0.0,
+            help=t("help.quantity_per_item"),
+            key=f"scan_new_factor_{index}",
+        )
         new_products[index] = dict(
             canonical_id=cid,
             canonical_name=name,
-            group_id=group,
-            category=category,
+            group_id=(group or "").strip(),
+            category=(category or "").strip(),
             brand_type=brand_type,
             unit=unit,
             quantity_per_item=factor,
         )
-    if st.button(t("scan.preview"), key="scan_preview"):
+    preview_clicked = st.button(t("scan.preview"), key="scan_preview")
+    try:
+        write_token = st.secrets.get("APPS_SCRIPT_WRITE_TOKEN", "")
+    except (FileNotFoundError, OSError):
+        write_token = ""
+    if not isinstance(write_token, str):
+        write_token = ""
+    if not write_token:
+        st.info(t("scan.write_not_configured"))
+    save_clicked = st.button(t("scan.save"), key="scan_save", disabled=not bool(write_token))
+    if preview_clicked or save_clicked:
         from grocery_audit.scan_preview import make_preview
 
         preview, problems = make_preview(
@@ -304,5 +348,45 @@ def scanner_view(data):
         )
         for problem in problems:
             st.warning(t(problem))
-        st.json(preview, expanded=False)
-        st.caption(t("scan.preview_note"))
+        if preview_clicked or problems:
+            st.json(preview, expanded=False)
+            st.caption(t("scan.preview_note"))
+        if save_clicked and not problems:
+            from grocery_audit.master_update import append_receipt
+            from grocery_audit.data import DataError
+            from grocery_audit.i18n import render_message
+            from grocery_audit.source import WriteError, load_session, save_master
+
+            raw = st.session_state.get("snapshot", {}).get("raw")
+            if not isinstance(raw, dict):
+                st.error(t("scan.write_missing_source"))
+                return
+            try:
+                master = append_receipt(raw, preview)
+            except DataError as error:
+                logger.warning("Master validation failed: %s", getattr(error, "template", "invalid"))
+                st.error(
+                    render_message(error.template, error.params)
+                    if hasattr(error, "template")
+                    else t("scan.write_local_invalid")
+                )
+                return
+            except (KeyError, ValueError) as error:
+                logger.warning("Master construction failed: %s", type(error).__name__)
+                st.error(t("scan.write_local_invalid"))
+                return
+            try:
+                save_master(master, write_token)
+            except WriteError as error:
+                logger.warning("Master save failed: %s", error.reason)
+                st.error(t("scan.write_error_" + error.reason))
+                if error.detail:
+                    st.code(error.detail, language=None)
+                return
+            st.session_state.pop("scan_draft", None)
+            st.session_state["scan_save_success"] = True
+            load_session(st.session_state)
+            if "snapshot" not in st.session_state:
+                st.success(t("scan.save_done_reload_failed"))
+                st.stop()
+            st.rerun()

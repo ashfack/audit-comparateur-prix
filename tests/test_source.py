@@ -22,6 +22,7 @@ def test_http_loading_and_cache_busting(raw, monkeypatch):
     monkeypatch.setattr(source.requests, "get", get)
     result = source.fetch_master("https://example.test/exec?existing=1")
     assert len(result["data"].receipts) == 2
+    assert result["raw"] == raw
     assert "existing=1&t=" in get.call_args.args[0]
     assert get.call_args.kwargs["timeout"] == 10
 

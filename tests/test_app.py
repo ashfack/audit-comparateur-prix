@@ -212,3 +212,126 @@ def test_next_receipt_id_handles_empty_and_gaps(raw):
     assert next_receipt_id(()) == 1
     assert next_receipt_id(data.receipts) == 3
     assert next_receipt_id(data.receipts[1:]) == 1
+
+
+def test_scanner_new_product_suggests_catalog_values_and_accepts_new_ones(raw, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from grocery_audit.scan import TextLine
+    from grocery_audit.views import scanner
+
+    upload = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(upload, format="PNG")
+    loader = Mock(return_value=snapshot(raw))
+    monkeypatch.setattr(source, "fetch_master", loader)
+    monkeypatch.setattr(scanner.st, "file_uploader", lambda *args, **kwargs: upload)
+    monkeypatch.setattr(scanner, "recognize", lambda _: [TextLine("PRODUIT INEDIT 4,00", 1, 0, 0)])
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.run()
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    at.radio(key="scan_source").set_value("file").run()
+    at.button(key="scan_analyze").click().run()
+    at.selectbox(key="scan_product_0").select("__new__").run()
+    assert not at.exception
+    assert "LAIT" in at.selectbox(key="scan_new_group_0").options
+    assert "Crémerie" in at.selectbox(key="scan_new_category_0").options
+    at.selectbox(key="scan_new_group_0").select("LAIT").run()
+    at.selectbox(key="scan_new_category_0").select("Crémerie").run()
+    assert not at.exception
+    assert at.selectbox(key="scan_new_group_0").value == "LAIT"
+    assert at.selectbox(key="scan_new_category_0").value == "Crémerie"
+    at.selectbox(key="language").select("en").run()
+    assert not at.exception
+    assert at.selectbox(key="scan_new_group_0").value == "LAIT"
+    assert at.selectbox(key="scan_new_category_0").value == "Crémerie"
+    assert loader.call_count == 1
+
+
+def test_scanner_new_group_and_category_reach_preview(raw, monkeypatch):
+    import io
+    import json
+
+    from PIL import Image
+
+    from grocery_audit.scan import TextLine
+    from grocery_audit.views import scanner
+
+    upload = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(upload, format="PNG")
+    monkeypatch.setattr(source, "fetch_master", Mock(return_value=snapshot(raw)))
+    monkeypatch.setattr(scanner.st, "file_uploader", lambda *args, **kwargs: upload)
+    monkeypatch.setattr(scanner, "recognize", lambda _: [TextLine("PRODUIT INEDIT 4,00", 1, 0, 0)])
+    selectbox = scanner.st.selectbox
+    captured = {}
+
+    def select_with_custom_values(*args, **kwargs):
+        key = kwargs.get("key")
+        if key in ("scan_new_group_0", "scan_new_category_0"):
+            captured[key] = kwargs
+            return "NOUVEAU_GROUPE" if "group" in key else "Nouvelle catégorie"
+        return selectbox(*args, **kwargs)
+
+    monkeypatch.setattr(scanner.st, "selectbox", select_with_custom_values)
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.run()
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    at.radio(key="scan_source").set_value("file").run()
+    at.button(key="scan_analyze").click().run()
+    at.selectbox(key="scan_product_0").select("__new__").run()
+    at.selectbox(key="scan_new_tier_0").select("MDD").run()
+    at.selectbox(key="scan_new_unit_0").select("unit").run()
+    at.number_input(key="scan_new_factor_0").set_value(1.0).run()
+    at.button(key="scan_preview").click().run()
+    assert not at.exception
+    assert all(value["accept_new_options"] for value in captured.values())
+    output = json.loads(at.get("json")[0].value)
+    product = next(iter(output["new_products"].values()))
+    assert product["group_id"] == "NOUVEAU_GROUPE"
+    assert product["category"] == "Nouvelle catégorie"
+
+
+def test_scanner_saves_master_and_refreshes_after_confirmation(raw, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from grocery_audit import scan_preview
+    from grocery_audit.scan import TextLine
+    from grocery_audit.views import scanner
+
+    initial = snapshot(raw)
+    initial["raw"] = raw
+    loader = Mock(return_value=initial)
+    monkeypatch.setattr(source, "fetch_master", loader)
+    upload = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(upload, format="PNG")
+    monkeypatch.setattr(scanner.st, "file_uploader", lambda *args, **kwargs: upload)
+    monkeypatch.setattr(scanner, "recognize", lambda _: [TextLine("LAIT PACK 1,00", 1, 0, 0)])
+    new_receipt = dict(raw["receipts"][0], receipt_id=3, status="DRAFT")
+    monkeypatch.setattr(
+        scan_preview, "make_preview", lambda *args: ({"receipt": new_receipt, "new_products": {}}, [])
+    )
+    save = Mock()
+    monkeypatch.setattr(source, "save_master", save)
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.secrets["APPS_SCRIPT_WRITE_TOKEN"] = "write-secret-test"
+    at.run()
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    at.radio(key="scan_source").set_value("file").run()
+    at.button(key="scan_analyze").click().run()
+    assert save.call_count == 0
+    at.button(key="scan_save").click().run()
+    assert not at.exception
+    assert save.call_count == 1 and loader.call_count == 2
+    sent = save.call_args.args[0]
+    assert sent["receipts"][-1]["receipt_id"] == 3
+    assert sent["receipts"][-1]["status"] == "VALIDATED"
+    assert len(raw["receipts"]) == 2

@@ -47,7 +47,8 @@ def ticket_table(items):
     st.html(
         '<div class="audit-table-wrap"><table class="audit-ticket-table">'
         f'<thead><tr><th scope="col">#</th><th scope="col">{t("ui.receipt_label_product")}</th>'
-        f'<th scope="col">{t("ui.category_product_type")}</th><th scope="col">{t("ui.total_quantity")}</th>'
+        f'<th scope="col">{t("ui.category_product_type")}</th>'
+        f'<th scope="col" title="{display(t("help.total_quantity"))}">{t("ui.total_quantity")}</th>'
         f'<th scope="col">{t("ui.gross_incl_tax")}</th><th scope="col">{t("labels.deductions")}</th>'
         f'<th scope="col">{t("labels.net_paid")}</th><th scope="col">{t("labels.loyalty_earned")}</th>'
         f'<th scope="col">{t("ui.net_unit_price")}</th></tr></thead><tbody>'

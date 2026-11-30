@@ -6,6 +6,6 @@ APP_VERSION = "2.1.0"
 SCHEMA_VERSION = "4.0_GROCERY_AUDIT"
 APPS_SCRIPT_URL = os.getenv(
     "APPS_SCRIPT_URL",
-    "https://script.google.com/macros/s/AKfycbxFgKjZtwN2Lp8x6AkK1J1w_RHrJwVp9i3C0JDQco_bCPFkdhoeNMLmtf_1Lv5adqdeow/exec",
+    "https://script.google.com/macros/s/AKfycbylnR2q0o5PBE0C9H9-NjEoaY0egy5i8lISLRNn0bom5gmpgR5rjA59XAFtlXAUfKPV7A/exec",
 )
 NETWORK_TIMEOUT = 20

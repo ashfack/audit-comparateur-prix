@@ -66,6 +66,13 @@ MONEY_FIELDS = {
 PRICE_FIELDS = {"net_price_per_unit", "unit_price", "minPrice", "maxPrice"}
 
 
+QUANTITY_HELP = {
+    "quantity": "help.quantity_purchased",
+    "total_quantity": "help.total_quantity",
+    "quantity_per_item": "help.quantity_per_item",
+}
+
+
 COLUMN_FORMATS = {
     **dict.fromkeys(MONEY_FIELDS, "%.2f €"),
     **dict.fromkeys(PRICE_FIELDS, "%.3f €"),
@@ -95,7 +102,12 @@ def table(rows, fields, key):
     for field in fields:
         label = t(LABELS.get(field, field))
         fmt = COLUMN_FORMATS.get(field)
-        columns[field] = st.column_config.NumberColumn(label, format=fmt) if fmt else label
+        help_key = QUANTITY_HELP.get(field)
+        columns[field] = (
+            st.column_config.NumberColumn(label, format=fmt, help=t(help_key) if help_key else None)
+            if fmt or help_key
+            else label
+        )
     frame = pd.DataFrame(rows).reindex(columns=fields)
     if "raw_aliases" in frame:
         frame["raw_aliases"] = frame["raw_aliases"].map(
