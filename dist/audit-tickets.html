@@ -1,0 +1,1710 @@
+<!-- FICHIER GÉNÉRÉ : modifier src/, puis exécuter node build.mjs. -->
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Tickets & Prix Unitaires</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#162032',
+              925: '#0b1220',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+.font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.tab-active {
+  border-bottom: 2px solid #059669;
+  color: #059669;
+  background-color: #ecfdf5;
+}
+
+/* Usable controls and diagnostics also when a request fails. */
+button:disabled { opacity: .55; cursor: wait; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #059669; outline-offset: 3px; }
+#dataQualityList { padding-left: 1.2rem; list-style: disc; }
+
+/* Preserve view visibility even if the styling CDN cannot be reached. */
+.hidden { display: none !important; }
+
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- En-tête principal -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="h-10 w-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shrink-0">
+            <span data-icon="receipt" class="h-6 w-6"></span>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Audit Tickets & Prix Unitaires</h1>
+              <span id="appVersionBadge" class="text-xs text-slate-300">Application 1.2.0</span>
+              <span id="schemaBadge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                3.3_STRICT_AUDIT_MASTER
+              </span>
+              <span id="sourceStatusBadge" class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                Chargement…
+              </span>
+            </div>
+            <p id="subtitleInfo" class="text-xs text-slate-400 mt-0.5">
+              Source exclusive Google Drive via Apps Script • Aucun repli actif
+            </p>
+          </div>
+        </div>
+
+        <!-- Actions globales : Synchro Drive / Export -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="refreshDriveBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition">
+            <span data-icon="refresh" class="h-4 w-4"></span>
+            Actualiser Drive
+          </button>
+
+          <button id="exportCsvBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+            <span data-icon="csv" class="h-4 w-4 text-amber-400"></span>
+            Exporter CSV (Filtré)
+          </button>
+
+          <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+            <span data-icon="download" class="h-4 w-4"></span>
+            Exporter JSON v3
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation par onglets -->
+    <nav class="bg-white border-b border-slate-200 text-slate-700">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex overflow-x-auto no-scrollbar">
+        <button data-tab="dashboard" class="nav-tab tab-active flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent hover:text-emerald-600 transition">
+          <span data-icon="dashboard" class="h-4 w-4"></span>
+          1. Tableau de Bord & KPI
+        </button>
+        <button data-tab="comparator" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent hover:text-emerald-600 transition">
+          <span data-icon="compare" class="h-4 w-4"></span>
+          2. Comparateur Prix Unitaires (€/kg, €/L, €/u)
+        </button>
+        <button data-tab="tickets" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent hover:text-emerald-600 transition">
+          <span data-icon="ticket" class="h-4 w-4"></span>
+          3. Explorateur de Tickets
+        </button>
+        <button data-tab="catalog" class="nav-tab flex items-center gap-2 px-4 py-3 text-sm font-semibold whitespace-nowrap border-b-2 border-transparent hover:text-emerald-600 transition">
+          <span data-icon="catalog" class="h-4 w-4"></span>
+          4. Référentiel Canonique & Alias POS
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Notification Toast -->
+  <div role="status" aria-live="polite" id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm">
+    <span id="toastIcon" class="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+    <span id="toastMessage">Action effectuée.</span>
+  </div>
+
+  <!-- Barre de Filtres Globaux -->
+  <section class="bg-white border-b border-slate-200 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div id="globalFilters" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"></div>
+
+      <!-- Bandeau résumé du périmètre actif + log fichier matché -->
+      <div class="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <div id="activeScopeSummary">
+          Périmètre actif : <span class="font-semibold text-slate-800">En attente de chargement Drive…</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <span id="matchedFileLog" class="font-mono text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+            En attente de réponse Apps Script…
+          </span>
+          <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Mode strict (sans repli)</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bandeau d'erreur Drive / traitement explicite -->
+  <div role="alert" id="driveErrorBanner" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+    <div class="rounded-xl border border-rose-300 bg-rose-50 p-4 text-rose-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+      <div class="flex items-start gap-3">
+        <span data-icon="warning" class="h-5 w-5 text-rose-600 shrink-0 mt-0.5"></span>
+        <div>
+          <h2 id="driveErrorTitle" class="text-sm font-bold text-rose-950">Impossible de charger les données depuis Google Drive</h2>
+          <p id="driveErrorDetail" class="text-xs text-rose-800 mt-0.5 font-mono break-all"></p>
+        </div>
+      </div>
+      <button id="retryDriveBannerBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white text-xs font-semibold shrink-0 transition">
+        Réessayer
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenu Principal -->
+  <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ========================================================= -->
+    <!-- VUE 1 : TABLEAU DE BORD & KPI                             -->
+    <!-- ========================================================= -->
+    <details id="dataQualityPanel" class="hidden bg-white rounded-xl border border-amber-200 p-4 mb-6">
+      <summary id="dataQualitySummary" class="cursor-pointer text-sm font-semibold text-amber-800"></summary>
+      <p class="text-xs text-slate-600 mt-2">Les écarts sont signalés sans modifier les montants déclarés par la source.</p>
+      <ul id="dataQualityList" class="text-xs text-slate-700 mt-2 space-y-2"></ul>
+    </details>
+    <p id="scopeBasis" class="text-xs text-slate-600 mb-4" aria-live="polite"></p>
+    <div id="view-dashboard" class="space-y-6">
+
+      <!-- Grille 6 KPI -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Tickets chargés</div>
+          <div id="kpiTicketsCount" class="mt-2 text-2xl font-bold font-mono-num text-slate-900">—</div>
+          <div id="kpiLinesSub" class="mt-1 text-xs text-slate-500">0 ligne d'achat active</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Brut Avant Remises</div>
+          <div id="kpiGrossTotal" class="mt-2 text-2xl font-bold font-mono-num text-slate-900">—</div>
+          <div id="kpiAvgBasket" class="mt-1 text-xs text-slate-500">Panier brut moy. : —</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-emerald-200 bg-emerald-50/30 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Remises Immédiates</div>
+          <div id="kpiDiscountTotal" class="mt-2 text-2xl font-bold font-mono-num text-emerald-700">—</div>
+          <div id="kpiDiscountRate" class="mt-1 text-xs text-emerald-600">Taux remise : —</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Net Payé TTC</div>
+          <div id="kpiNetPaid" class="mt-2 text-2xl font-bold font-mono-num text-slate-900">—</div>
+          <div id="kpiNetAvg" class="mt-1 text-xs text-slate-500">Panier net moy. : —</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-amber-800 uppercase tracking-wider">Cagnotte Fidélité</div>
+          <div id="kpiCashbackTotal" class="mt-2 text-2xl font-bold font-mono-num text-amber-700">—</div>
+          <div id="kpiCashbackSub" class="mt-1 text-xs text-amber-700/80">Avantages fidélité</div>
+        </div>
+
+        <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-4 shadow-sm">
+          <div class="text-xs font-semibold text-emerald-400 uppercase tracking-wider">Coût Net Réel</div>
+          <div id="kpiRealNetCost" class="mt-2 text-2xl font-bold font-mono-num text-white">—</div>
+          <div id="kpiTotalSaved" class="mt-1 text-xs text-slate-300">Économie globale : —</div>
+        </div>
+      </div>
+
+      <!-- Cards share their structure; labels are in views/components.js. -->
+      <div id="dashboardCharts" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+
+      <!-- Synthèse par Enseigne -->
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Performance & Remises par Enseigne</h3>
+            <p class="text-xs text-slate-500">Synthèse agrégée des tickets sur le périmètre sélectionné</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="storeSummaryHead"></thead>
+            <tbody id="storeSummaryBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VUE 2 : COMPARATEUR PRIX UNITAIRES NORMALISÉS             -->
+    <!-- ========================================================= -->
+    <div id="view-comparator" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Historique des prix unitaires</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Compare les observations historiques par ligne d’achat, ramenées à l'unité standard (<span class="font-mono font-semibold text-slate-700">€/kg</span>, <span class="font-mono font-semibold text-slate-700">€/L</span>, <span class="font-mono font-semibold text-slate-700">€/u</span>). Les promotions peuvent créer plusieurs prix dans un même ticket.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200">
+              <button id="priceModeNetBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition">
+                Net Payé TTC
+              </button>
+              <button id="priceModeEffectiveBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                Net Après Cagnotte
+              </button>
+              <button id="priceModeGrossBtn" type="button" class="px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition">
+                Brut Affiché
+              </button>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200 cursor-pointer">
+              <input type="checkbox" id="onlyMultiCompareCheckbox" class="rounded text-emerald-600 focus:ring-emerald-500" />
+              <span>Plusieurs achats uniquement</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="comparatorSearchInput" placeholder="Rechercher un produit canonique (ex: Lait Viva, Cristaline, Poitrine d'Agneau, Banane, Lipton, Ayran, Carottes...)" class="w-full rounded-lg border border-slate-300 pl-9 pr-4 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+            <span data-icon="search" class="h-4 w-4 text-slate-400 absolute left-3 top-2.5"></span>
+          </div>
+          <select id="comparatorUnitFilter" class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none">
+            <option value="ALL">Toutes unités (€/kg, €/L, €/u)</option>
+            <option value="kg">Au Kilogramme (€/kg)</option>
+            <option value="L">Au Litre (€/L)</option>
+            <option value="unit">À l'Unité (€/u)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="comparatorHighlights" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="comparatorHead"></thead>
+            <tbody id="comparatorTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VUE 3 : EXPLORATEUR DE TICKETS DÉTAILLÉS                  -->
+    <!-- ========================================================= -->
+    <div id="view-tickets" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="relative flex-1">
+          <input type="text" id="ticketSearchInput" placeholder="Filtrer les tickets par ville, enseigne, date ou produit..." class="w-full rounded-lg border border-slate-300 pl-9 pr-4 py-2 text-sm focus:border-emerald-500 focus:outline-none" />
+          <span data-icon="search" class="h-4 w-4 text-slate-400 absolute left-3 top-2.5"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="expandAllTicketsBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Tout déplier
+          </button>
+          <button id="collapseAllTicketsBtn" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            Tout replier
+          </button>
+        </div>
+      </div>
+
+      <div id="ticketsListContainer" class="space-y-4"></div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VUE 4 : RÉFÉRENTIEL CANONIQUE & ALIAS POS                 -->
+    <!-- ========================================================= -->
+    <div id="view-catalog" class="hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/70">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Règles de Normalisation & Mapping POS (`alias_mappings`)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Traçabilité des regroupements d'alias de caisse cryptiques et séparation lot vs vrac</p>
+            </div>
+            <span id="aliasCountBadge" class="text-xs font-mono font-semibold bg-amber-100 text-amber-800 px-2.5 py-1 rounded-md">
+              0 Règle active
+            </span>
+          </div>
+        </div>
+        <div id="aliasMappingsGrid" class="p-5 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Catalogue Canonique (`products_catalog`)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Référentiel maître des produits normalisés avec identifiants `canonical_id` et `group_id`</p>
+          </div>
+          <input type="text" id="catalogSearchInput" placeholder="Filtrer le catalogue (ID, nom canonique, marque, alias POS...)" class="sm:w-80 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-emerald-500 focus:outline-none" />
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="catalogHead"></thead>
+            <tbody id="catalogTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Pied de page -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>Audit Financier & Prix Unitaires Alimentaires • Schéma <span id="footerSchemaVersion" class="font-mono font-semibold text-slate-700">3.3_STRICT_AUDIT_MASTER</span></div>
+      <div id="footerTotalsSummary">En attente des données Drive…</div>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- SOURCE UNIQUE : GOOGLE APPS SCRIPT (SANS REPLI DE SECOURS)  -->
+  <!-- ========================================================= -->
+  <script>
+(() => {
+'use strict';
+// ─── config.js ───
+// Only deployment settings live here. No credentials belong in the HTML.
+const APP_VERSION = '1.2.0';
+const CONFIG = Object.freeze({
+  appsScriptUrl: 'https://script.google.com/macros/s/AKfycbxFgKjZtwN2Lp8x6AkK1J1w_RHrJwVp9i3C0JDQco_bCPFkdhoeNMLmtf_1Lv5adqdeow/exec',
+  requestTimeoutMs: 20000,
+  supportedSchema: '3.3_STRICT_AUDIT_MASTER',
+});
+
+// ─── state.js ───
+const DEFAULT_FILTERS = Object.freeze({ store: 'ALL', month: 'ALL', category: 'ALL', tier: 'ALL' });
+
+function createState() {
+  return {
+    data: null,
+    rawData: null,
+    issues: [],
+    filters: { ...DEFAULT_FILTERS },
+    activeTab: 'dashboard',
+    priceMode: 'net',
+    expandedTicketIds: new Set(),
+    source: { status: 'idle', loadedAt: null, error: null },
+  };
+}
+
+// Also used after a new Drive response: controls and state must agree.
+function synchronizeFilters(state, choices) {
+  for (const key of Object.keys(DEFAULT_FILTERS)) {
+    if (state.filters[key] !== 'ALL' && !choices[key].includes(state.filters[key])) {
+      state.filters[key] = 'ALL';
+    }
+  }
+}
+
+// ─── format.js ───
+const toStr = (val, fallback = "") => {
+  if (val === null || val === undefined) return fallback;
+  return String(val);
+};
+
+const toNum = (val, fallback = 0) => {
+  if (val === null || val === undefined || val === "") return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+};
+
+const toLowerStr = (val) => toStr(val).toLowerCase();
+
+function matchesSearch(query, values) {
+  const text = toLowerStr(query).trim();
+  return !text || values.some(value => toLowerStr(value).includes(text));
+}
+
+const getTicketShortBadge = (ticketId) => {
+  const s = toStr(ticketId).trim();
+  if (!s) return "?";
+  const parts = s.split("-");
+  return parts[parts.length - 1] || s;
+};
+
+const escapeHtml = (val) =>
+  toStr(val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const fmtEur = (val) => new Intl.NumberFormat("fr-FR", {
+  style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2
+}).format(toNum(val, 0));
+
+const fmtUnitPrice = (val, unit) => {
+  const u = toStr(unit, "unit");
+  const suffix = u === "unit" || u === "u" ? "€/u" : `€/${u}`;
+  return `${new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(toNum(val, 0))} ${suffix}`;
+};
+
+const fmtDateFr = (isoDate) => {
+  const s = toStr(isoDate).trim();
+  if (!s || !s.includes("-")) return s;
+  const parts = s.split("-");
+  return parts.length >= 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : s;
+};
+
+// Shared presentation for product badges, chart colors and their legend.
+const TIER_STYLES = {
+  NATIONAL: { label: 'NATIONAL (Marques)', color: '#2563eb', badge: 'bg-blue-50 text-blue-700 border-blue-200' },
+  MDD: { label: 'MDD (Marques Distrib.)', color: '#059669', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  ARTISANAL: { label: 'ARTISANAL (Boucherie/Boul.)', color: '#d97706', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+  UNBRANDED: { label: 'UNBRANDED (Vrac / F&L)', color: '#64748b', badge: 'bg-slate-100 text-slate-700 border-slate-300' },
+};
+
+const getTierBadgeClass = tier => TIER_STYLES[tier]?.badge ?? 'bg-slate-100 text-slate-700 border-slate-200';
+
+// ─── calculations.js ───
+// Pure business functions: no DOM, network, clock, or application singleton.
+function normalizeUnit(unit) {
+  const value = String(unit ?? '').trim();
+  if (value === 'u' || value === 'unit') return 'unit';
+  return value;
+}
+
+function toCents(value) {
+  const number = Number(value);
+  return Math.sign(number) * Math.round((Math.abs(number) + Number.EPSILON) * 100);
+}
+
+function sumMoney(values) {
+  return values.reduce((sum, value) => sum + toCents(value), 0) / 100;
+}
+
+function getFilterChoices(data) {
+  const tickets = data?.tickets_history ?? [];
+  const items = tickets.flatMap(ticket => ticket.items);
+  const unique = values => [...new Set(values)].sort((a, b) => a.localeCompare(b, 'fr'));
+  return {
+    store: unique(tickets.map(ticket => ticket.store_brand)),
+    month: unique(tickets.map(ticket => ticket.date.slice(0, 7))),
+    category: unique(items.map(item => item.category)),
+    tier: unique(items.map(item => item.tier)),
+  };
+}
+
+/** Whole-ticket filters keep declared totals. Category/tier filters use active lines.
+ * Cancellation amounts remain part of declared totals, exactly as supplied by Drive.
+ */
+function selectData(data, filters) {
+  const filteredTickets = [];
+  const activeItems = [];
+  const wholeTickets = filters.category === 'ALL' && filters.tier === 'ALL';
+  const basis = !data ? '' : wholeTickets
+    ? 'Montants déclarés des tickets. Le brut et les déductions peuvent inclure des annulations ; celles-ci sont exclues des graphiques par produit et du comparateur.'
+    : 'Montants des lignes actives correspondant aux catégories et gammes sélectionnées. Les lignes annulées sont exclues des montants.';
+  for (const ticket of data?.tickets_history ?? []) {
+    if (filters.store !== 'ALL' && ticket.store_brand !== filters.store) continue;
+    if (filters.month !== 'ALL' && !ticket.date.startsWith(filters.month)) continue;
+    const lines = ticket.items.filter(item =>
+      (filters.category === 'ALL' || item.category === filters.category) &&
+      (filters.tier === 'ALL' || item.tier === filters.tier));
+    if (!lines.length) continue;
+    const validLines = lines.filter(item => !item.is_voided);
+    activeItems.push(...validLines.map(item => ({
+      ...item, ticket_id: ticket.ticket_id, date: ticket.date,
+      store_brand: ticket.store_brand, store_city: ticket.store_city,
+    })));
+    filteredTickets.push({
+      ...ticket, filtered_items: lines,
+      filtered_gross: wholeTickets ? ticket.gross_total : sumMoney(validLines.map(item => item.gross_amount)),
+      filtered_discount: wholeTickets ? ticket.discount_total : sumMoney(validLines.map(item => item.discount_amount)),
+      filtered_net: wholeTickets ? ticket.net_paid : sumMoney(validLines.map(item => item.net_amount)),
+      filtered_cashback: wholeTickets ? ticket.loyalty_cashback : sumMoney(validLines.map(item => item.loyalty_amount)),
+    });
+  }
+  return { filteredTickets, activeItems, basis };
+}
+
+function computeDashboard(tickets) {
+  const totalTickets = tickets.length;
+  const totalGross = sumMoney(tickets.map(ticket => ticket.filtered_gross));
+  const totalDiscount = sumMoney(tickets.map(ticket => ticket.filtered_discount));
+  const totalNet = sumMoney(tickets.map(ticket => ticket.filtered_net));
+  const totalCashback = sumMoney(tickets.map(ticket => ticket.filtered_cashback));
+  return {
+    totalTickets, totalGross, totalDiscount, totalNet, totalCashback,
+    realNetCost: sumMoney([totalNet, -totalCashback]),
+    totalSaved: sumMoney([totalDiscount, totalCashback]),
+    discountRate: totalGross > 0 ? totalDiscount / totalGross * 100 : 0,
+    avgGross: totalTickets ? totalGross / totalTickets : 0,
+    avgNet: totalTickets ? totalNet / totalTickets : 0,
+  };
+}
+
+function computeUnitPriceForMode(item, mode) {
+  if (mode === 'gross') return item.gross_amount / item.norm_qty;
+  if (mode === 'effective') return Math.max(0, sumMoney([item.net_amount, -item.loyalty_amount])) / item.norm_qty;
+  return item.normalized_unit_price_ttc;
+}
+
+/** Historical line-level observations. Promotions are NOT averaged across a basket.
+ * Same product with different units is intentionally split, never directly compared.
+ */
+function buildComparison(data, activeItems, { search = '', unit = 'ALL', onlyMulti = false, mode = 'net' } = {}) {
+  const catalog = new Map((data?.products_catalog ?? []).map(product => [product.canonical_id, product]));
+  const grouped = new Map();
+  const query = search.toLowerCase().trim();
+  for (const item of activeItems) {
+    if (unit !== 'ALL' && normalizeUnit(item.unit) !== normalizeUnit(unit)) continue;
+    if (item.is_voided || !(item.norm_qty > 0)) continue;
+    const cid = item.canonical_id;
+    const itemUnit = normalizeUnit(item.unit);
+    const key = JSON.stringify([cid, itemUnit]);
+    if (!grouped.has(key)) {
+      const product = catalog.get(cid);
+      grouped.set(key, {
+        canonical_id: cid, group_id: product?.group_id ?? 'GRP_MISC',
+        canonical_name: item.canonical_name, category: item.category,
+        tier: item.tier, unit: itemUnit, observations: [],
+      });
+    }
+    grouped.get(key).observations.push({
+      ticket_id: item.ticket_id, date: item.date, store_brand: item.store_brand,
+      store_city: item.store_city, raw_label: item.raw_label,
+      unit_price: Number(computeUnitPriceForMode(item, mode).toFixed(3)),
+    });
+  }
+  return [...grouped.values()].map(product => {
+    product.observations.sort((a, b) => a.unit_price - b.unit_price);
+    const minPrice = product.observations[0].unit_price;
+    const maxPrice = product.observations.at(-1).unit_price;
+    return {
+      ...product, minPrice, maxPrice,
+      spreadPct: minPrice > 0 ? (maxPrice - minPrice) / minPrice * 100 : 0,
+      distinctStores: new Set(product.observations.map(observation => observation.store_brand)).size,
+    };
+  }).filter(product => (!onlyMulti || product.observations.length > 1) && (!query ||
+    [product.canonical_name, product.canonical_id, product.group_id].some(value => String(value).toLowerCase().includes(query)) ||
+    product.observations.some(observation => [observation.store_brand, observation.raw_label].some(value => String(value).toLowerCase().includes(query)))))
+    .sort((a, b) => b.spreadPct - a.spreadPct || b.observations.length - a.observations.length);
+}
+
+// Charts and summary tables must use the same cent-based aggregation.
+function groupMoney(rows, key, amount, fallback = '') {
+  const groups = new Map();
+  for (const row of rows) {
+    const name = row[key] || fallback;
+    groups.set(name, sumMoney([groups.get(name) ?? 0, row[amount]]));
+  }
+  return [...groups].sort((a, b) => b[1] - a[1]);
+}
+
+function summarizeStores(tickets) {
+  const stores = new Map();
+  const amounts = ['gross', 'discount', 'net', 'cashback'];
+  for (const ticket of tickets) {
+    const name = ticket.store_brand;
+    if (!stores.has(name)) stores.set(name, { store: name, tickets: 0, lines: 0, gross: 0, discount: 0, net: 0, cashback: 0 });
+    const row = stores.get(name);
+    row.tickets++;
+    row.lines += ticket.filtered_items.filter(item => !item.is_voided).length;
+    for (const amount of amounts) row[amount] = sumMoney([row[amount], ticket['filtered_' + amount]]);
+  }
+  return [...stores.values()].sort((a, b) => b.net - a.net);
+}
+
+// ─── data.js ───
+class DataValidationError extends Error {
+  constructor(message) { super(message); this.name = 'DataValidationError'; }
+}
+
+function dataError(path, message) {
+  throw new DataValidationError(`${path} : ${message}`);
+}
+
+function readNumber(value, path, fallback) {
+  if (value === undefined || value === null || value === '') {
+    if (fallback !== undefined) return fallback;
+    return dataError(path, 'nombre requis.');
+  }
+  // Tolerate decimal strings, but never silently turn malformed amounts into zero.
+  const parsed = typeof value === 'string'
+    ? (/^-?\d+(?:[.,]\d+)?$/.test(value.trim()) ? Number(value.trim().replace(',', '.')) : NaN)
+    : value;
+  if (typeof parsed !== 'number' || !Number.isFinite(parsed)) dataError(path, 'nombre invalide.');
+  return parsed;
+}
+
+function readBoolean(value, path) {
+  if (value === undefined || value === null) return false;
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return dataError(path, 'booléen attendu (true ou false).');
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function collectionEntries(value, path) {
+  if (value === undefined || value === null) return [];
+  if (!isRecord(value) && !Array.isArray(value)) dataError(path, 'objet ou tableau attendu.');
+  return Object.entries(value);
+}
+
+function getCatalogLookupMap(data) {
+  const result = new Map();
+  const rawCatalog = data?.products_catalog;
+  for (const [key, product] of collectionEntries(rawCatalog, 'products_catalog')) {
+    if (!isRecord(product)) dataError(`products_catalog.${key}`, 'produit invalide.');
+    const id = product.canonical_id ?? (Array.isArray(rawCatalog) ? '' : key);
+    if (!String(id).trim()) dataError(`products_catalog.${key}`, 'canonical_id requis.');
+    if (result.has(String(id))) dataError(`products_catalog.${key}`, 'canonical_id dupliqué.');
+    result.set(String(id), product);
+  }
+  return result;
+}
+
+function validDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
+}
+
+/** Adapter boundary: preserve the source fields and add one stable internal format.
+ * weight_or_volume and norm_qty are LINE totals, never the size of a single pack.
+ * See docs/data-contract.md before changing quantity or cancellation rules.
+ */
+function normalizeMasterData(payload) {
+  if (!isRecord(payload) || !Array.isArray(payload.tickets_history)) {
+    dataError('tickets_history', 'tableau requis.');
+  }
+  const issues = [];
+  const issue = (level, code, message) => issues.push({ level, code, message });
+  if (payload.schema_version !== CONFIG.supportedSchema) {
+    dataError('schema_version', `version attendue : ${CONFIG.supportedSchema}.`);
+  }
+  const catalogMap = getCatalogLookupMap(payload);
+  const ids = new Set();
+  const tickets = payload.tickets_history.map((ticket, ti) => {
+    const path = `Ticket ${ticket?.ticket_id ?? ti + 1}`;
+    if (!isRecord(ticket)) dataError(path, 'objet attendu.');
+    if (ticket.ticket_id === undefined || ticket.ticket_id === null || String(ticket.ticket_id).trim() === '') {
+      dataError(path, 'ticket_id requis.');
+    }
+    const ticketId = String(ticket.ticket_id);
+    if (ids.has(ticketId)) dataError(path, 'identifiant de ticket dupliqué.');
+    ids.add(ticketId);
+    if (!validDate(ticket.date)) dataError(path, 'date attendue au format AAAA-MM-JJ, avec une date valide.');
+    if (!Array.isArray(ticket.items)) dataError(path, 'items doit être un tableau.');
+    const lineIds = new Set();
+    const items = ticket.items.map((item, ii) => {
+      const lineNo = String(item?.line_no ?? item?.line_number ?? ii + 1);
+      const linePath = `${path}, ligne ${lineNo}`;
+      if (!isRecord(item)) dataError(linePath, 'objet attendu.');
+      if (lineIds.has(lineNo)) dataError(linePath, 'numéro de ligne dupliqué.');
+      lineIds.add(lineNo);
+      const cid = String(item.canonical_id ?? '').trim();
+      if (!cid) dataError(linePath, 'canonical_id requis pour éviter un regroupement de produits inconnus.');
+      const product = catalogMap.get(cid);
+      if (!product) issue('warning', 'MISSING_PRODUCT', `${linePath} : produit ${cid} absent du catalogue.`);
+      const isVoided = readBoolean(item.is_voided, `${linePath}.is_voided`);
+      const qty = readNumber(item.qty, `${linePath}.qty`, 1);
+      const factorValue = product?.unit_volume_or_weight ?? product?.unit_factor;
+      const fallbackQuantity = factorValue === undefined ? qty
+        : qty * readNumber(factorValue, `${linePath}.facteur catalogue`);
+      const normQty = readNumber(item.norm_qty ?? item.weight_or_volume, `${linePath}.quantité totale`, fallbackQuantity);
+      if (normQty <= 0) dataError(linePath, 'la quantité totale doit être strictement positive.');
+      const unit = normalizeUnit(item.unit ?? item.unit_measure ?? product?.default_unit ?? product?.standard_unit ?? product?.standard_measure);
+      if (!['unit', 'kg', 'L'].includes(unit)) dataError(linePath, `unité non prise en charge : ${unit || '(absente)'}.`);
+      const discount = readNumber(item.discount_amount ?? item.discount_amount_ttc, `${linePath}.remise`, 0);
+      const grossValue = item.gross_amount ?? item.line_total_ttc_before_discount;
+      const netValue = item.net_amount ?? item.line_total_ttc_after_discount;
+      const priceValue = item.unit_price_ttc_before_discount;
+      const explicitGross = grossValue != null ? readNumber(grossValue, `${linePath}.brut`)
+        : priceValue != null ? sumMoney([readNumber(priceValue, `${linePath}.prix brut`) * qty]) : null;
+      if (netValue == null && explicitGross === null) dataError(linePath, 'montant net ou montant brut requis.');
+      const net = netValue != null ? readNumber(netValue, `${linePath}.net`) : sumMoney([explicitGross, -discount]);
+      const gross = explicitGross ?? sumMoney([net, discount]);
+      const loyalty = readNumber(item.loyalty_amount ?? item.loyalty_cashback_amount_ttc, `${linePath}.fidélité`, 0);
+      const unitPrice = item.normalized_unit_price_ttc == null ? net / normQty
+        : readNumber(item.normalized_unit_price_ttc, `${linePath}.prix normalisé`);
+      if (!isVoided && Math.abs(unitPrice - net / normQty) > 0.001) {
+        issue('warning', 'UNIT_PRICE_MISMATCH', `${linePath} : prix normalisé fourni différent du net divisé par la quantité.`);
+      }
+      if (Math.abs(toCents(gross) - toCents(discount) - toCents(net)) > 1) {
+        issue('warning', 'LINE_AMOUNT_MISMATCH', `${linePath} : brut − remise différent du net.`);
+      }
+      return {
+        ...item, line_no: lineNo, canonical_id: cid,
+        raw_label: String(item.raw_label ?? ''),
+        canonical_name: String(item.canonical_name ?? product?.canonical_name ?? cid),
+        category: String(item.category ?? product?.category ?? 'Non catégorisé'),
+        tier: String(item.tier ?? product?.tier ?? 'UNKNOWN'),
+        qty, norm_qty: normQty, unit, is_voided: isVoided,
+        gross_amount: sumMoney([gross]), discount_amount: sumMoney([discount]),
+        net_amount: sumMoney([net]), loyalty_amount: sumMoney([loyalty]),
+        normalized_unit_price_ttc: unitPrice,
+      };
+    });
+    const activeLines = items.filter(item => !item.is_voided);
+    const allLineTotals = lines => ({
+      gross: sumMoney(lines.map(item => item.gross_amount)),
+      discount: sumMoney(lines.map(item => item.discount_amount)),
+      net: sumMoney(lines.map(item => item.net_amount)),
+      cashback: sumMoney(lines.map(item => item.loyalty_amount)),
+    });
+    const activeTotals = allLineTotals(activeLines);
+    const includingVoided = allLineTotals(items);
+    const declared = {
+      gross: readNumber(ticket.gross_total ?? ticket.total_ttc_before_discounts, `${path}.brut`, activeTotals.gross),
+      discount: readNumber(ticket.discount_total ?? ticket.total_discounts_ttc, `${path}.remises`, activeTotals.discount),
+      net: readNumber(ticket.net_paid ?? ticket.total_ttc_paid, `${path}.net`, activeTotals.net),
+      cashback: readNumber(ticket.loyalty_cashback ?? ticket.total_loyalty_cashback_ttc, `${path}.fidélité`, activeTotals.cashback),
+    };
+    const differs = (a, b) => Object.keys(a).some(key => Math.abs(toCents(a[key]) - toCents(b[key])) > 1);
+    if (differs(declared, activeTotals)) {
+      const explainedByVoids = !differs(declared, includingVoided);
+      issue(explainedByVoids ? 'info' : 'warning', explainedByVoids ? 'VOIDED_INCLUDED' : 'TICKET_AMOUNT_MISMATCH',
+        explainedByVoids
+          ? `${path} : les totaux déclarés incluent les annulations dans le brut et les déductions. Le net est conservé ; une annulation n’est pas une économie commerciale.`
+          : `${path} : écart entre les totaux déclarés et les lignes actives (brut ${sumMoney([declared.gross, -activeTotals.gross])} €, remises ${sumMoney([declared.discount, -activeTotals.discount])} €, net ${sumMoney([declared.net, -activeTotals.net])} €, fidélité ${sumMoney([declared.cashback, -activeTotals.cashback])} €).`);
+    }
+    if (Math.abs(toCents(declared.gross) - toCents(declared.discount) - toCents(declared.net)) > 1) {
+      issue('warning', 'TICKET_EQUATION_MISMATCH', `${path} : brut déclaré − remises déclarées différent du net déclaré.`);
+    }
+    if (ticket.status !== 'VALIDATED') issue('warning', 'TICKET_STATUS', `${path} : statut ${ticket.status ?? 'absent'} ; ticket conservé dans le périmètre.`);
+    return {
+      ...ticket, ticket_id: ticketId,
+      store_brand: String(ticket.store_brand ?? ticket.enseigne ?? 'Enseigne inconnue'),
+      store_city: String(ticket.store_city ?? ticket.ville ?? ''),
+      gross_total: sumMoney([declared.gross]), discount_total: sumMoney([declared.discount]),
+      net_paid: sumMoney([declared.net]), loyalty_cashback: sumMoney([declared.cashback]), items,
+    };
+  });
+  // Preserve object-form aliases but expose a list with stable IDs to the view.
+  const aliases = collectionEntries(payload.alias_mappings, 'alias_mappings').map(([key, value]) => {
+    if (!isRecord(value)) dataError(`alias_mappings.${key}`, 'objet attendu.');
+    return { mapping_id: key, ...value };
+  });
+  const data = { ...payload, products_catalog: [...catalogMap].map(([id, product]) => ({ ...product, canonical_id: id })), alias_mappings: aliases, tickets_history: tickets };
+  const summaryFields = {
+    total_ttc_before_discounts_eur: 'gross_total', total_discounts_ttc_eur: 'discount_total',
+    total_ttc_paid_eur: 'net_paid', total_loyalty_cashback_ttc_eur: 'loyalty_cashback',
+  };
+  if (isRecord(payload.summary_stats)) {
+    for (const [key, field] of Object.entries(summaryFields)) {
+      if (payload.summary_stats[key] != null && Math.abs(toCents(readNumber(payload.summary_stats[key], `summary_stats.${key}`)) - toCents(sumMoney(tickets.map(t => t[field])))) > 1) {
+        issue('warning', 'SUMMARY_MISMATCH', `summary_stats.${key} : total différent de la somme des tickets.`);
+      }
+    }
+    if (payload.summary_stats.total_tickets != null && payload.summary_stats.total_tickets !== tickets.length) {
+      issue('warning', 'SUMMARY_COUNT_MISMATCH', 'summary_stats.total_tickets : nombre différent des tickets présents.');
+    }
+  }
+  return { data, issues };
+}
+
+/** One in-flight request, bounded in time. No storage, import, or fallback source. */
+function createDriveClient({ url = CONFIG.appsScriptUrl, timeoutMs = CONFIG.requestTimeoutMs,
+  fetchImpl = globalThis.fetch, now = Date.now, timers = globalThis } = {}) {
+  let pending = null;
+  return {
+    load() {
+      if (pending) return pending;
+      pending = (async () => {
+        const controller = new AbortController();
+        let timer;
+        try {
+          const timeout = new Promise((_, reject) => {
+            timer = timers.setTimeout(() => {
+              controller.abort();
+              reject(new Error(`Délai de lecture Drive dépassé (${timeoutMs / 1000} s). Réessayez.`));
+            }, timeoutMs);
+          });
+          // Timeout also covers response.json(), not just reception of headers.
+          const request = (async () => {
+            const endpoint = new URL(url);
+            endpoint.searchParams.set('t', now());
+            const response = await fetchImpl(endpoint.href, { method: 'GET', redirect: 'follow', signal: controller.signal, cache: 'no-store' });
+            if (!response.ok) throw new Error(`Erreur Drive HTTP ${response.status}.`);
+            let rawData;
+            try { rawData = await response.json(); }
+            catch { throw new Error('Réponse Drive invalide : JSON attendu. Vérifiez le déploiement Apps Script et ses droits d’accès.'); }
+            if (rawData?.error) throw new Error(String(rawData.error));
+            return { rawData, ...normalizeMasterData(rawData) };
+          })();
+          return await Promise.race([request, timeout]);
+        } finally {
+          timers.clearTimeout(timer);
+        }
+      })().finally(() => { pending = null; });
+      return pending;
+    },
+  };
+}
+
+// ─── exports.js ───
+const CSV_HEADERS = [
+  'ticket_id', 'date', 'store_brand', 'store_city', 'line_no', 'raw_label',
+  'canonical_id', 'canonical_name', 'category', 'tier', 'norm_qty', 'unit',
+  'gross_amount', 'discount_amount', 'net_amount', 'loyalty_amount', 'normalized_unit_price_ttc',
+];
+
+function createCsv(items) {
+  const cell = value => {
+    let text = String(value ?? '');
+    // Spreadsheet programs can execute formulas even inside a quoted CSV cell.
+    if (typeof value === 'string' && /^[\s]*[=+@-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
+  return '\uFEFF' + [CSV_HEADERS.join(';'), ...items.map(item => CSV_HEADERS.map(key => cell(item[key])).join(';'))].join('\r\n');
+}
+
+function downloadFile(contents, filename, type) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  // Give the embedded browser time to begin its download before releasing the URL.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ─── ui.js ───
+function createUI(state) {
+  let toastTimer;
+  function showToast(message, isError = false) {
+    const banner = document.getElementById("toastBanner");
+    const icon = document.getElementById("toastIcon");
+    const msg = document.getElementById("toastMessage");
+    msg.textContent = toStr(message);
+    icon.className = `h-2.5 w-2.5 rounded-full shrink-0 ${isError ? "bg-rose-400" : "bg-emerald-400"}`;
+    banner.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => banner.classList.add("hidden"), 4200);
+  }
+
+  function showErrorBanner(title, detail, resetData = false) {
+    document.getElementById("driveErrorTitle").textContent =
+      toStr(title, "Impossible de charger les données depuis Google Drive");
+    document.getElementById("driveErrorDetail").textContent = toStr(detail);
+    document.getElementById("driveErrorBanner").classList.remove("hidden");
+    if (resetData) {
+      document.getElementById("activeScopeSummary").innerHTML =
+        `Périmètre actif : <span class="font-semibold text-rose-700">Aucune donnée (erreur Drive)</span>`;
+      document.getElementById("footerTotalsSummary").textContent = "Erreur de chargement Drive — aucun repli de secours.";
+    }
+  }
+
+  function hideDriveError() {
+    document.getElementById("driveErrorBanner").classList.add("hidden");
+    document.getElementById("driveErrorDetail").textContent = "";
+  }
+
+  function updateHeaderAndFooterMetadata() {
+    if (!state.data) return;
+    const tickets = Array.isArray(state.data.tickets_history) ? state.data.tickets_history : [];
+    const schema = toStr(state.data.schema_version, "3.3_STRICT_AUDIT_MASTER");
+    document.getElementById("schemaBadge").textContent = schema;
+    document.getElementById("footerSchemaVersion").textContent = schema;
+
+    const dates = tickets.map((t) => toStr(t?.date).trim()).filter(Boolean).sort();
+    const periodText = dates.length > 0 ? `${fmtDateFr(dates[0])} – ${fmtDateFr(dates[dates.length - 1])}` : "Aucune date";
+    document.getElementById("subtitleInfo").textContent =
+      `Source Google Drive • ${tickets.length} ticket(s) • ${periodText}`;
+
+    const totalGross = sumMoney(tickets.map(t => t.gross_total));
+    const totalDisc = sumMoney(tickets.map(t => t.discount_total));
+    const totalNet = sumMoney(tickets.map(t => t.net_paid));
+    const totalCash = sumMoney(tickets.map(t => t.loyalty_cashback));
+    document.getElementById("footerTotalsSummary").textContent =
+      `Données Drive : ${fmtEur(totalGross)} Brut • -${fmtEur(totalDisc)} Remises • ${fmtEur(totalNet)} Net TTC • ${fmtEur(totalCash)} Cagnotte`;
+  }
+
+  return { showToast, showErrorBanner, hideDriveError, updateHeaderAndFooterMetadata };
+}
+
+// ─── views/icons.js ───
+const ICON_PATHS = {
+  receipt: 'M9 14l6-6m-5.5.5h.01m4.99 5h.01M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l3.5-2 3.5 2 3.5-2 3.5 2z',
+  refresh: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15',
+  csv: 'M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+  download: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4',
+  dashboard: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  compare: 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3',
+  ticket: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
+  catalog: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10',
+  warning: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+  search: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z',
+  chevron: 'M19 9l-7 7-7-7',
+};
+
+function icon(name, className = 'h-4 w-4') {
+  const path = ICON_PATHS[name];
+  if (typeof path !== 'string') throw new Error(`Icône inconnue : ${name}`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="${escapeHtml(className)}" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+    <path stroke-linecap="round" stroke-linejoin="round" d="${path}" />
+  </svg>`;
+}
+
+function renderIcons() {
+  document.querySelectorAll('[data-icon]').forEach(element => {
+    element.outerHTML = icon(element.dataset.icon, element.className);
+  });
+}
+
+// ─── views/controls.js ───
+const GLOBAL_FILTERS = [
+  { key: 'store', id: 'filterStore', label: 'Enseigne', all: 'Toutes les enseignes' },
+  { key: 'month', id: 'filterMonth', label: 'Mois', all: 'Tous les mois' },
+  { key: 'category', id: 'filterCategory', label: 'Catégorie', all: 'Toutes les catégories' },
+  { key: 'tier', id: 'filterTier', label: 'Gamme / Tier', all: 'Toutes les gammes' },
+];
+
+function createFilterControls(state, onChange) {
+  document.getElementById('globalFilters').innerHTML = GLOBAL_FILTERS.map(filter => `
+    <div>
+      <label for="${filter.id}" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">${filter.label}</label>
+      <select id="${filter.id}" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800 focus:border-emerald-500 focus:bg-white focus:outline-none"></select>
+    </div>
+  `).join('') + `
+    <div class="flex items-center gap-2">
+      <button id="resetFiltersBtn" type="button" class="w-full inline-flex justify-center items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+        ${icon('refresh', 'h-4 w-4 text-slate-500')} Réinitialiser
+      </button>
+    </div>`;
+  const monthLabel = new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  function populate() {
+    const choices = getFilterChoices(state.data);
+    synchronizeFilters(state, choices);
+    for (const filter of GLOBAL_FILTERS) {
+      const select = document.getElementById(filter.id);
+      const options = [['ALL', filter.all], ...choices[filter.key].map(value => [
+        value, filter.key === 'month' ? monthLabel.format(new Date(value + '-01T00:00:00Z')) : value,
+      ])];
+      select.replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+      select.value = state.filters[filter.key];
+    }
+  }
+  for (const filter of GLOBAL_FILTERS) {
+    document.getElementById(filter.id).addEventListener('change', event => {
+      state.filters[filter.key] = event.target.value;
+      onChange();
+    });
+  }
+  document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+    Object.assign(state.filters, DEFAULT_FILTERS);
+    populate();
+    onChange();
+  });
+  return { populate };
+}
+
+// ─── views/components.js ───
+// A column owns its label, alignment and cell rendering. Plain values are escaped;
+// custom HTML must be explicitly supplied through a render function.
+function column(label, value, { align = 'left', className = '', render } = {}) {
+  return { label, align, className, render: render ?? (row => escapeHtml(typeof value === 'function' ? value(row) : row[value])) };
+}
+
+function tableHead(columns, { compact = false } = {}) {
+  const padding = compact ? 'py-2.5' : 'py-3';
+  return `<tr class="bg-slate-50 border-b border-slate-200 ${compact ? 'text-[11px]' : 'text-xs'} font-semibold text-slate-500 uppercase tracking-wider">
+    ${columns.map(col => `<th scope="col" class="${padding} px-4 text-${col.align}">${escapeHtml(col.label)}</th>`).join('\n')}
+  </tr>`;
+}
+
+function tableRows(rows, columns, { compact = false, rowClass = 'hover:bg-slate-50 transition align-top', empty = 'Aucune donnée disponible.' } = {}) {
+  const padding = compact ? 'py-2.5' : 'py-3';
+  if (!rows.length) return `<tr><td colspan="${columns.length}" class="py-8 text-center text-slate-500">${escapeHtml(empty)}</td></tr>`;
+  return rows.map(row => `
+    <tr class="${typeof rowClass === 'function' ? rowClass(row) : rowClass}">
+      ${columns.map(col => `<td class="${padding} px-4 text-${col.align} ${col.className}">${col.render(row)}</td>`).join('\n')}
+    </tr>
+  `).join('');
+}
+
+function amountColumns(fields, { discountLabel = 'Remise', cashbackPrefix = '' } = {}) {
+  const numeric = 'font-mono-num';
+  return [
+    column('Brut TTC', row => fmtEur(row[fields.gross]), { align: 'right', className: `${numeric} text-slate-700` }),
+    column(discountLabel, row => row[fields.discount] > 0 ? '-' + fmtEur(row[fields.discount]) : '0,00 €', { align: 'right', className: `${numeric} text-emerald-700` }),
+    column('Net Payé', row => fmtEur(row[fields.net]), { align: 'right', className: `${numeric} font-bold text-slate-900` }),
+    column('Cagnotte', row => row[fields.cashback] > 0 ? cashbackPrefix + fmtEur(row[fields.cashback]) : '—', { align: 'right', className: `${numeric} text-amber-700` }),
+  ];
+}
+
+function categoryCell(item, { compact = false } = {}) {
+  return `<div class="text-slate-700">${escapeHtml(item.category)}</div>
+    ${tierBadge(item.tier, { compact })}`;
+}
+
+function tierBadge(tier, { compact = false } = {}) {
+  const spacing = compact ? 'mt-0.5 px-1.5 py-0.2' : 'mt-1 px-2 py-0.5';
+  return `<span class="inline-block rounded border text-[10px] font-semibold ${spacing} ${getTierBadgeClass(tier)}">${escapeHtml(tier)}</span>`;
+}
+
+function aliasTags(aliases, { roomy = false } = {}) {
+  const padding = roomy ? 'px-2' : 'px-1.5';
+  return (Array.isArray(aliases) ? aliases : []).map(alias =>
+    `<span class="font-mono text-[11px] ${padding} py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(alias)}</span>`
+  ).join('');
+}
+
+const DASHBOARD_PANELS = [
+  {
+    id: 'chartCategory', title: 'Dépenses Nettes par Catégorie',
+    subtitle: 'Répartition TTC payée par rayon alimentaire et non-alimentaire', badge: 'TTC Payé (€)',
+  },
+  {
+    id: 'chartStore', title: 'Part de Dépenses par Enseigne',
+    subtitle: 'Comparaison des montants nets encaissés par distributeur', badge: 'Enseignes',
+  },
+  {
+    id: 'chartTimeline', title: 'Évolution Chronologique des Paniers',
+    subtitle: 'Montant brut vs net payé par passage en caisse', badge: 'Sessions', accent: true,
+  },
+  {
+    id: 'chartTier', title: 'Ventilation par Gamme (Tier Produit)',
+    subtitle: 'NATIONAL vs MDD vs ARTISANAL vs UNBRANDED (Vrac/F&L)', badge: 'Structure Panier', legendId: 'tierBreakdownList',
+  },
+];
+
+function renderChartPanels() {
+  document.getElementById('dashboardCharts').innerHTML = DASHBOARD_PANELS.map(panel => `
+    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">${escapeHtml(panel.title)}</h2>
+          <p class="text-xs text-slate-500">${escapeHtml(panel.subtitle)}</p>
+        </div>
+        <span class="text-xs font-mono ${panel.accent ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'} px-2.5 py-1 rounded-md">${escapeHtml(panel.badge)}</span>
+      </div>
+      ${panel.legendId ? `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center h-72">
+          <div class="h-56 relative"><canvas id="${panel.id}"></canvas></div>
+          <div id="${panel.legendId}" class="space-y-2.5 text-xs"></div>
+        </div>` : `
+        <div class="h-72 relative"><canvas id="${panel.id}"></canvas></div>`}
+    </div>
+  `).join('');
+}
+
+// ─── views/charts.js ───
+const CATEGORY_COLORS = ['#059669', '#0284c7', '#d97706', '#4f46e5', '#10b981', '#6366f1', '#f59e0b', '#64748b', '#0ea5e9', '#8b5cf6'];
+const NET_CHART_LABEL = 'Net Payé TTC (€)';
+const euroTooltip = context => ` ${fmtEur(context.raw)}`;
+
+function cartesianOptions({ horizontal = false, title, legend = false, label = euroTooltip } = {}) {
+  const values = { grid: { color: '#f1f5f9' }, ticks: { callback: value => `${value} €`, font: { size: 11 } } };
+  const labels = { grid: { display: false }, ticks: { font: horizontal ? { size: 11, weight: '500' } : { size: 10 } } };
+  return {
+    indexAxis: horizontal ? 'y' : 'x',
+    plugins: {
+      legend: legend ? { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } : { display: false },
+      tooltip: { callbacks: { label, ...(title ? { title } : {}) } },
+    },
+    scales: { x: horizontal ? values : labels, y: horizontal ? labels : values },
+  };
+}
+
+function barData(rows, color, { label = value => value, hoverColor } = {}) {
+  return {
+    labels: rows.map(([name]) => label(name)),
+    datasets: [{
+      label: NET_CHART_LABEL,
+      data: rows.map(([, value]) => value),
+      backgroundColor: color, borderRadius: 6,
+      ...(hoverColor ? { hoverBackgroundColor: hoverColor } : {}),
+    }],
+  };
+}
+
+// The manager owns Chart instances; every chart shares its creation and cleanup.
+function createDashboardCharts() {
+  const instances = new Map();
+  function replace(id, type, data, options) {
+    instances.get(id)?.destroy();
+    instances.set(id, new Chart(document.getElementById(id), {
+      type, data, options: { responsive: true, maintainAspectRatio: false, ...options },
+    }));
+  }
+
+  function render({ categories, stores, tickets, tiers }) {
+    if (typeof Chart === 'undefined') {
+      document.getElementById('tierBreakdownList').textContent = 'Graphiques indisponibles : la bibliothèque Chart.js n’a pas pu être chargée. Les tableaux restent disponibles.';
+      return;
+    }
+    try {
+      replace('chartCategory', 'bar', barData(categories, CATEGORY_COLORS), cartesianOptions({ horizontal: true }));
+      const storeRows = stores.map(store => [store.store, store.net]);
+      replace('chartStore', 'bar', barData(storeRows, '#1e293b', {
+        label: name => name.length > 22 ? name.slice(0, 20) + '…' : name, hoverColor: '#059669',
+      }), cartesianOptions({ title: items => storeRows[items[0].dataIndex]?.[0] ?? '' }));
+
+      const chronological = [...tickets].sort((a, b) => a.date.localeCompare(b.date));
+      const series = [
+        { label: NET_CHART_LABEL, field: 'filtered_net', color: '#059669', fill: true, pointRadius: 4 },
+        { label: 'Brut Avant Remise (€)', field: 'filtered_gross', color: '#94a3b8', fill: false, pointRadius: 3, borderDash: [5, 5] },
+      ];
+      replace('chartTimeline', 'line', {
+        labels: chronological.map(ticket => fmtDateFr(ticket.date).slice(0, 5)),
+        datasets: series.map(series => ({
+          label: series.label, data: chronological.map(ticket => ticket[series.field]),
+          borderColor: series.color, fill: series.fill, tension: 0.3, pointRadius: series.pointRadius,
+          pointBackgroundColor: series.fill ? '#059669' : '#64748b',
+          ...(series.fill ? { backgroundColor: 'rgba(5, 150, 105, 0.12)' } : { borderDash: series.borderDash }),
+        })),
+      }, cartesianOptions({
+        legend: true,
+        title: items => {
+          const ticket = chronological[items[0].dataIndex];
+          return ticket ? `${fmtDateFr(ticket.date)} — ${ticket.store_brand} (${ticket.store_city})` : '';
+        },
+        label: context => ` ${context.dataset.label} : ${fmtEur(context.raw)}`,
+      }));
+
+      replace('chartTier', 'doughnut', {
+        labels: tiers.map(([tier]) => TIER_STYLES[tier]?.label ?? tier),
+        datasets: [{
+          data: tiers.map(([, value]) => value),
+          backgroundColor: tiers.map(([tier]) => TIER_STYLES[tier]?.color ?? '#94a3b8'),
+          borderWidth: 2, borderColor: '#ffffff',
+        }],
+      }, { cutout: '62%', plugins: { legend: { display: false }, tooltip: { callbacks: { label: euroTooltip } } } });
+    } catch (error) {
+      console.error('[AUDIT_CHART_ERROR]', error);
+    }
+  }
+  return { render };
+}
+
+// ─── views/dashboard.js ───
+function createDashboardView(state, ui) {
+  renderChartPanels();
+  const storeColumns = [
+    column('Enseigne', 'store', { className: 'font-semibold text-slate-900' }),
+    column('Tickets', 'tickets', { align: 'center', className: 'font-mono-num' }),
+    column('Articles', 'lines', { align: 'center', className: 'font-mono-num text-slate-600' }),
+    ...amountColumns({ gross: 'gross', discount: 'discount', net: 'net', cashback: 'cashback' }, { discountLabel: 'Remises' }),
+    column('Coût Réel', row => fmtEur(sumMoney([row.net, -row.cashback])), { align: 'right', className: 'font-mono-num font-bold text-slate-900 bg-slate-50/70' }),
+  ];
+  document.getElementById('storeSummaryHead').innerHTML = tableHead(storeColumns);
+  const charts = createDashboardCharts();
+  function renderDashboard() {
+    ui.updateHeaderAndFooterMetadata();
+    const { filteredTickets, activeItems, basis } = selectData(state.data, state.filters);
+    document.getElementById("scopeBasis").textContent = basis;
+
+    const { totalTickets, totalGross, totalDiscount, totalNet, totalCashback,
+      realNetCost, totalSaved, discountRate, avgGross, avgNet } = computeDashboard(filteredTickets);
+    const money = amount => state.data ? fmtEur(amount) : '—';
+    const values = {
+      kpiTicketsCount: state.data ? totalTickets : '—',
+      kpiLinesSub: state.data ? `${activeItems.length} ligne(s) d'achat active(s)` : 'Aucune donnée chargée',
+      kpiGrossTotal: money(totalGross),
+      kpiAvgBasket: `Panier brut moy. : ${money(avgGross)}`,
+      kpiDiscountTotal: state.data ? `-${money(totalDiscount)}` : '—',
+      kpiDiscountRate: `Taux remise : ${state.data ? discountRate.toFixed(2).replace('.', ',') + ' %' : '—'}`,
+      kpiNetPaid: money(totalNet),
+      kpiNetAvg: `Panier net moy. : ${money(avgNet)}`,
+      kpiCashbackTotal: money(totalCashback),
+      kpiRealNetCost: money(realNetCost),
+      kpiTotalSaved: `Économie globale : ${money(totalSaved)}`,
+    };
+    for (const [id, value] of Object.entries(values)) document.getElementById(id).textContent = value;
+
+    if (state.data) {
+      const voidedCount = filteredTickets.reduce(
+        (acc, t) => acc + t.filtered_items.filter((i) => Boolean(i.is_voided)).length,
+        0
+      );
+      document.getElementById("activeScopeSummary").innerHTML = `
+        Périmètre actif : <span class="font-semibold text-slate-800">${totalTickets} ticket(s)</span> •
+        <span class="font-semibold text-slate-800">${activeItems.length} ligne(s) valide(s)</span>
+        ${voidedCount > 0 ? `<span class="text-rose-600 font-medium">(${voidedCount} ligne annulée exclue)</span>` : ""}
+      `;
+    }
+
+    const stores = summarizeStores(filteredTickets);
+    const tiers = groupMoney(activeItems, 'tier', 'net_amount', 'NATIONAL');
+    renderTierBreakdown(tiers);
+    charts.render({ categories: groupMoney(activeItems, 'category', 'net_amount', 'Autre'), stores, tickets: filteredTickets, tiers });
+    renderStoreSummaryTable(stores);
+  }
+
+  function renderTierBreakdown(sortedTiers) {
+    const totalTierSum = sumMoney(sortedTiers.map(([, value]) => value));
+    document.getElementById("tierBreakdownList").innerHTML = sortedTiers.length > 0
+      ? sortedTiers.map(([tier, val]) => {
+          const pct = totalTierSum > 0 ? ((val / totalTierSum) * 100).toFixed(1) : "0.0";
+          const color = TIER_STYLES[tier]?.color ?? "#64748b";
+          return `
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+              <div class="flex items-center justify-between font-semibold text-slate-800">
+                <span class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${color}"></span>
+                  ${escapeHtml(tier)}
+                </span>
+                <span class="font-mono-num">${fmtEur(val)}</span>
+              </div>
+              <div class="mt-1 flex items-center justify-between text-[11px] text-slate-500">
+                <span>${escapeHtml(TIER_STYLES[tier]?.label ?? tier)}</span>
+                <span class="font-mono-num font-semibold text-slate-700">${pct.replace(".", ",")} %</span>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="text-slate-400 text-center">Aucune donnée de gamme</div>`;
+  }
+
+  function renderStoreSummaryTable(rows) {
+    document.getElementById('storeSummaryBody').innerHTML = tableRows(rows, storeColumns);
+  }
+
+  return { renderDashboard };
+}
+
+// ─── views/comparator.js ───
+function createComparatorView(state) {
+  const comparisonColumns = [
+    column('Produit Canonique / Groupe', null, { render: product => `
+      <div class="font-bold text-slate-900">${escapeHtml(product.canonical_name)}</div>
+      <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(product.canonical_id)} • ${escapeHtml(product.group_id)}</div>` }),
+    column('Catégorie & Gamme', null, { render: categoryCell }),
+    column('Relevés', null, { align: 'center', render: product => `
+      <span class="font-mono-num font-semibold text-slate-800">${product.observations.length}x</span>
+      <div class="text-[11px] text-slate-500">${product.distinctStores} enseigne(s)</div>` }),
+    column('Meilleur Prix', product => fmtUnitPrice(product.minPrice, product.unit), { align: 'right', className: 'font-mono-num font-bold text-emerald-700' }),
+    column('Prix Max', product => fmtUnitPrice(product.maxPrice, product.unit), { align: 'right', className: 'font-mono-num text-slate-600' }),
+    column('Écart %', null, { align: 'center', render: product => product.observations.length > 1
+      ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold ${product.spreadPct >= 10 ? 'bg-amber-100 text-amber-800' : product.spreadPct > 0 ? 'bg-slate-100 text-slate-700' : 'bg-emerald-50 text-emerald-700'}">+${product.spreadPct.toFixed(1).replace('.', ',')} %</span>`
+      : '<span class="text-xs text-slate-400">Unique</span>' }),
+    column('Détail par Enseigne & Date', null, { render: product => `<div class="flex flex-wrap">${observationBadges(product)}</div>` }),
+  ];
+  document.getElementById('comparatorHead').innerHTML = tableHead(comparisonColumns);
+  function renderComparator() {
+    const { activeItems } = selectData(state.data, state.filters);
+    const searchQ = toLowerStr(document.getElementById("comparatorSearchInput").value).trim();
+    const unitFilter = document.getElementById("comparatorUnitFilter").value;
+    const onlyMulti = document.getElementById("onlyMultiCompareCheckbox").checked;
+
+    const productsList = buildComparison(state.data, activeItems, {
+      search: searchQ, unit: unitFilter, onlyMulti, mode: state.priceMode
+    });
+    const topSpreads = productsList.filter((p) => p.observations.length > 1).slice(0, 3);
+    document.getElementById("comparatorHighlights").innerHTML = topSpreads.length > 0
+      ? topSpreads.map((p) => {
+          const best = p.observations[0];
+          const worst = p.observations[p.observations.length - 1];
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-mono font-semibold text-slate-500">${escapeHtml(p.group_id)}</span>
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
+                    p.spreadPct >= 10 ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"
+                  }">Écart +${p.spreadPct.toFixed(1).replace(".", ",")} %</span>
+                </div>
+                <h3 class="mt-1.5 text-sm font-bold text-slate-900">${escapeHtml(p.canonical_name)}</h3>
+              </div>
+              <div class="mt-3 pt-3 border-t border-slate-100 space-y-1.5 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="text-emerald-700 font-semibold">★ ${escapeHtml(best.store_brand)}</span>
+                  <span class="font-mono-num font-bold text-emerald-700">${fmtUnitPrice(best.unit_price, p.unit)}</span>
+                </div>
+                <div class="flex items-center justify-between text-slate-500">
+                  <span>▲ ${escapeHtml(worst.store_brand)}</span>
+                  <span class="font-mono-num">${fmtUnitPrice(worst.unit_price, p.unit)}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")
+      : "";
+
+    document.getElementById('comparatorTableBody').innerHTML = tableRows(productsList, comparisonColumns, { empty: 'Aucun produit disponible.' });
+  }
+
+  function observationBadges(product) {
+    const isComparable = product.observations.length > 1;
+    return product.observations.map((obs, idx) => {
+      const isBest = idx === 0 && isComparable;
+      const isWorst = idx === product.observations.length - 1 && isComparable && product.spreadPct > 0.5;
+      let cardStyle = "bg-slate-50 border-slate-200 text-slate-800";
+      if (isBest) cardStyle = "bg-emerald-50 border-emerald-300 text-emerald-950 ring-1 ring-emerald-400/40";
+      else if (isWorst) cardStyle = "bg-rose-50/60 border-rose-200 text-slate-800";
+
+      return `
+        <div class="inline-flex flex-col px-2.5 py-1.5 rounded-lg border text-xs ${cardStyle} mr-1.5 mb-1.5">
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold">${escapeHtml(obs.store_brand)}</span>
+            ${isBest ? `<span class="px-1.5 py-0.2 rounded bg-emerald-600 text-white text-[10px] font-bold uppercase">Meilleur Prix</span>` : ""}
+          </div>
+          <div class="flex items-center justify-between gap-3 mt-0.5 text-[11px]">
+            <span class="text-slate-500">${escapeHtml(fmtDateFr(obs.date))}</span>
+            <span class="font-mono-num font-bold ${isBest ? "text-emerald-700" : "text-slate-900"}">${fmtUnitPrice(obs.unit_price, product.unit)}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  return { renderComparator };
+}
+
+// ─── views/tickets.js ───
+function createTicketsView(state) {
+  const itemColumns = [
+    column('#', 'line_no', { className: 'font-mono text-slate-400' }),
+    column('Libellé Brut Ticket & Produit Canonique', null, { render: item => `
+      <div class="flex items-center gap-2">
+        <span class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(item.raw_label)}</span>
+        ${item.is_voided ? '<span class="no-underline inline-block px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold uppercase tracking-wide">ANNULÉ (is_voided)</span>' : ''}
+      </div>
+      <div class="font-semibold text-slate-900 mt-1">${escapeHtml(item.canonical_name)}</div>` }),
+    column('Catégorie / Gamme', null, { render: item => categoryCell(item, { compact: true }) }),
+    column('Qté / Poids / Vol.', item => `${item.norm_qty} ${item.unit === 'unit' ? 'u' : item.unit}`, { align: 'right', className: 'font-mono-num' }),
+    ...amountColumns({ gross: 'gross_amount', discount: 'discount_amount', net: 'net_amount', cashback: 'loyalty_amount' }, { cashbackPrefix: '+' }),
+    column('Prix Unitaire Norm.', item => fmtUnitPrice(item.normalized_unit_price_ttc, item.unit), { align: 'right', className: 'font-mono-num font-semibold text-emerald-800 bg-emerald-50/40' }),
+  ];
+  const itemTableHead = tableHead(itemColumns, { compact: true });
+  function renderTicketsExplorer() {
+    const { filteredTickets } = selectData(state.data, state.filters);
+    const searchQ = document.getElementById('ticketSearchInput').value;
+    const visibleTickets = filteredTickets.filter(ticket => matchesSearch(searchQ, [
+      ticket.ticket_id, ticket.store_brand, ticket.store_city, ticket.date, fmtDateFr(ticket.date),
+      ...ticket.filtered_items.flatMap(item => [item.raw_label, item.canonical_name]),
+    ]));
+
+    const container = document.getElementById("ticketsListContainer");
+    if (visibleTickets.length === 0) {
+      container.innerHTML = `<div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-500">Aucun ticket disponible.</div>`;
+      return;
+    }
+
+    container.innerHTML = visibleTickets.map((t) => {
+      const ticketKey = toStr(t.ticket_id);
+      const isOpen = state.expandedTicketIds.has(ticketKey);
+      const hasVoided = t.filtered_items.some((i) => Boolean(i.is_voided));
+      const shortBadge = getTicketShortBadge(ticketKey);
+
+      return `
+        <div class="bg-white rounded-xl border ${hasVoided ? "border-amber-300" : "border-slate-200"} overflow-hidden shadow-2xs">
+          <button type="button" data-ticket-id="${escapeHtml(ticketKey)}" aria-expanded="${isOpen}" class="w-full text-left px-5 py-4 bg-slate-50/70 hover:bg-slate-100/80 transition flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-3">
+              <div class="h-9 w-9 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                #${escapeHtml(shortBadge)}
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-slate-900 text-base">${escapeHtml(t.store_brand)}</span>
+                  <span class="text-xs px-2 py-0.5 rounded-md bg-slate-200/70 text-slate-700 font-medium">${escapeHtml(t.store_city)}</span>
+                  <span class="text-xs font-mono text-slate-500">${escapeHtml(fmtDateFr(t.date))}</span>
+                  ${hasVoided ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-semibold border border-rose-200">1 ligne annulée</span>` : ""}
+                </div>
+                <div class="text-xs text-slate-500 mt-0.5">
+                  ID : <span class="font-mono">${escapeHtml(ticketKey)}</span> • ${t.filtered_items.filter((i) => !Boolean(i.is_voided)).length} article(s) retenu(s)
+                  ${t.notes ? `<span class="text-amber-700 font-medium ml-2">• ${escapeHtml(t.notes)}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+              <div class="text-right">
+                <div class="text-[11px] uppercase text-slate-400 font-semibold">Brut</div>
+                <div class="font-mono-num text-sm text-slate-600">${fmtEur(t.filtered_gross)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] uppercase text-emerald-600 font-semibold">Remise</div>
+                <div class="font-mono-num text-sm font-semibold text-emerald-700">-${fmtEur(t.filtered_discount)}</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[11px] uppercase text-slate-500 font-semibold">Net Payé</div>
+                <div class="font-mono-num text-base font-bold text-slate-900">${fmtEur(t.filtered_net)}</div>
+              </div>
+              ${t.filtered_cashback > 0
+                ? `<div class="text-right">
+                    <div class="text-[11px] uppercase text-amber-600 font-semibold">Cagnotte</div>
+                    <div class="font-mono-num text-sm font-semibold text-amber-700">+${fmtEur(t.filtered_cashback)}</div>
+                  </div>`
+                : ""}
+              <div class="text-slate-400">
+                ${icon('chevron', `h-5 w-5 transform transition-transform ${isOpen ? 'rotate-180' : ''}`)}
+              </div>
+            </div>
+          </button>
+
+          ${isOpen ? `
+            <div class="border-t border-slate-200 overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>${itemTableHead}</thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${tableRows(t.filtered_items, itemColumns, {
+                    compact: true,
+                    rowClass: item => item.is_voided ? 'bg-rose-50/70 text-slate-400 line-through' : 'hover:bg-slate-50',
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }).join("");
+  }
+  return { renderTicketsExplorer };
+}
+
+// ─── views/catalog.js ───
+function createCatalogView(state) {
+  const catalogColumns = [
+    column('Canonical ID / Group ID', null, { render: product => `
+      <div class="font-mono text-xs font-bold text-slate-900">${escapeHtml(product.canonical_id)}</div>
+      <div class="font-mono text-[11px] text-slate-500 mt-0.5">${escapeHtml(product.group_id)}</div>` }),
+    column('Nom Canonique Normalisé', 'canonical_name', { className: 'font-semibold text-slate-900' }),
+    column('Marque & Gamme', null, { render: product => `
+      <div class="text-xs text-slate-700 font-medium">${escapeHtml(product.brand || '—')}</div>
+      ${tierBadge(product.tier || 'NATIONAL')}` }),
+    column('Catégorie', product => product.category || '—', { className: 'text-xs text-slate-700' }),
+    column('Unité Std', null, { className: 'font-mono text-xs text-slate-700', render: product => {
+      const unit = product.standard_unit ?? product.default_unit ?? product.standard_measure ?? 'u';
+      return `1 ${escapeHtml(unit === 'unit' ? 'u' : unit)} <span class="text-slate-400">(×${escapeHtml(product.unit_factor ?? product.unit_volume_or_weight ?? 1)})</span>`;
+    } }),
+    column('Libellés Bruts POS (`raw_aliases`)', null, { render: product => `<div class="flex flex-wrap gap-1">${aliasTags(product.raw_aliases)}</div>` }),
+  ];
+  document.getElementById('catalogHead').innerHTML = tableHead(catalogColumns);
+  function renderCatalogAndAliases() {
+    const aliases = state.data?.alias_mappings ?? [];
+    document.getElementById("aliasCountBadge").textContent = `${aliases.length} Règle(s) active(s)`;
+
+    document.getElementById("aliasMappingsGrid").innerHTML = aliases.length > 0
+      ? aliases.map((m) => {
+          const rawAliases = Array.isArray(m?.raw_aliases) ? m.raw_aliases : [];
+          return `
+            <div class="rounded-xl border border-slate-200 p-4 bg-white hover:border-emerald-300 transition">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold text-slate-900">${escapeHtml(m?.mapping_id || m?.canonical_id)} • ${escapeHtml(m?.canonical_id)}</span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(m?.reason || "ALIAS")}</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-2">${escapeHtml(m?.description)}</p>
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                ${aliasTags(rawAliases, { roomy: true })}
+              </div>
+            </div>
+          `;
+        }).join("")
+      : `<div class="col-span-2 text-center text-xs text-slate-400 py-4">Aucune règle d'alias chargée.</div>`;
+
+    const rawCatalog = state.data?.products_catalog ?? [];
+
+    const searchQ = document.getElementById('catalogSearchInput').value;
+    const catalog = rawCatalog.filter(product => matchesSearch(searchQ, [
+      product.canonical_id, product.group_id, product.canonical_name, product.brand, product.category,
+      ...(Array.isArray(product.raw_aliases) ? product.raw_aliases : []),
+    ]));
+
+    document.getElementById('catalogTableBody').innerHTML = tableRows(catalog, catalogColumns, { empty: 'Aucun produit dans le catalogue.' });
+  }
+
+  return { renderCatalogAndAliases };
+}
+
+// ─── app.js ───
+// Composition root. This is the only place that connects network, state and views.
+function startApp({ client = createDriveClient() } = {}) {
+  const state = createState();
+  const ui = createUI(state);
+  const dashboard = createDashboardView(state, ui);
+  const comparator = createComparatorView(state, ui);
+  const tickets = createTicketsView(state, ui);
+  const catalog = createCatalogView(state, ui);
+  const byId = id => document.getElementById(id);
+  const filterControls = createFilterControls(state, refreshAllViews);
+  renderIcons();
+  let refreshPromise = null;
+
+  function renderIssues() {
+    const warnings = state.issues.filter(issue => issue.level === 'warning').length;
+    byId('dataQualityPanel').classList.toggle('hidden', !state.issues.length);
+    byId('dataQualitySummary').textContent = `Contrôles des données : ${warnings} alerte(s), ${state.issues.length - warnings} information(s)`;
+    byId('dataQualityList').innerHTML = state.issues.map(issue => `<li>${escapeHtml(issue.message)}</li>`).join('');
+  }
+
+  function refreshAllViews() {
+    const errors = [];
+    // A broken chart/view must not prevent other views from being refreshed.
+    for (const render of [dashboard.renderDashboard, comparator.renderComparator, tickets.renderTicketsExplorer, catalog.renderCatalogAndAliases, renderIssues]) {
+      try { render(); } catch (error) { errors.push(error); console.error('[AUDIT_VIEW_ERROR]', error); }
+    }
+    if (errors.length) {
+      ui.showErrorBanner('Erreur d’affichage', errors.map(error => error.message).join(' • '));
+      return false;
+    }
+    return true;
+  }
+
+  function sourceStatus(status, text) {
+    state.source.status = status;
+    const colors = {
+      loading: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+      ready: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+      error: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+    };
+    byId('sourceStatusBadge').textContent = text;
+    byId('sourceStatusBadge').className = `inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-medium border ${colors[status]}`;
+  }
+
+  function setLoading(loading) {
+    for (const id of ['refreshDriveBtn', 'retryDriveBannerBtn']) {
+      byId(id).disabled = loading;
+      byId(id).setAttribute('aria-busy', String(loading));
+    }
+    for (const id of ['exportCsvBtn', 'exportJsonBtn']) byId(id).disabled = loading || !state.data;
+  }
+
+  function refreshDrive(notify = false) {
+    if (refreshPromise) return refreshPromise;
+    sourceStatus('loading', 'Synchro Drive…');
+    state.source.error = null;
+    ui.hideDriveError();
+    setLoading(true);
+    refreshPromise = (async () => {
+      try {
+        const result = await client.load();
+        state.data = result.data;
+        state.rawData = result.rawData;
+        state.issues = result.issues;
+        state.source.loadedAt = new Date().toISOString();
+        const ids = new Set(state.data.tickets_history.map(ticket => ticket.ticket_id));
+        for (const id of state.expandedTicketIds) if (!ids.has(id)) state.expandedTicketIds.delete(id);
+        filterControls.populate();
+        const log = result.rawData._fetch_log ?? {};
+        byId('matchedFileLog').textContent = `Fichier : ${toStr(log.matched_file_name, 'master.json')}${log.version != null ? ' (v' + log.version + ')' : ''} • ${state.data.tickets_history.length} tickets`;
+        if (refreshAllViews()) {
+          sourceStatus('ready', 'Drive OK');
+          if (notify) ui.showToast('Données actualisées depuis Drive.');
+        } else sourceStatus('error', 'Erreur d’affichage');
+      } catch (error) {
+        // Strict mode: never leave stale data looking like a successful refresh.
+        state.data = null;
+        state.rawData = null;
+        state.issues = [];
+        state.expandedTicketIds.clear();
+        state.source.error = error.message;
+        state.source.loadedAt = null;
+        filterControls.populate();
+        refreshAllViews();
+        sourceStatus('error', 'Erreur Drive');
+        byId('matchedFileLog').textContent = 'Échec de lecture Apps Script';
+        byId('subtitleInfo').textContent = 'Source Google Drive indisponible • aucune donnée de secours';
+        ui.showErrorBanner('Impossible de charger les données depuis Google Drive', error.message, true);
+        if (notify) ui.showToast(error.message, true);
+      } finally {
+        setLoading(false);
+      }
+    })().finally(() => { refreshPromise = null; });
+    return refreshPromise;
+  }
+
+  function bind(id, event, handler) { byId(id).addEventListener(event, handler); }
+  bind('refreshDriveBtn', 'click', () => refreshDrive(true));
+  bind('retryDriveBannerBtn', 'click', () => refreshDrive(true));
+  document.querySelectorAll('.nav-tab').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === state.activeTab));
+    button.addEventListener('click', () => {
+      state.activeTab = button.dataset.tab;
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        const selected = tab.dataset.tab === state.activeTab;
+        tab.classList.toggle('tab-active', selected);
+        tab.setAttribute('aria-pressed', String(selected));
+      });
+      for (const name of ['dashboard', 'comparator', 'tickets', 'catalog']) {
+        byId('view-' + name).classList.toggle('hidden', name !== state.activeTab);
+      }
+    });
+  });
+  const priceButtons = { net: 'priceModeNetBtn', effective: 'priceModeEffectiveBtn', gross: 'priceModeGrossBtn' };
+  for (const [mode, id] of Object.entries(priceButtons)) {
+    byId(id).setAttribute('aria-pressed', String(mode === state.priceMode));
+    bind(id, 'click', () => {
+      state.priceMode = mode;
+      for (const [value, buttonId] of Object.entries(priceButtons)) {
+        byId(buttonId).setAttribute('aria-pressed', String(value === mode));
+        byId(buttonId).className = value === mode
+          ? 'px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-2xs transition'
+          : 'px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      }
+      comparator.renderComparator();
+    });
+  }
+  bind('onlyMultiCompareCheckbox', 'change', comparator.renderComparator);
+  bind('comparatorSearchInput', 'input', comparator.renderComparator);
+  bind('comparatorUnitFilter', 'change', comparator.renderComparator);
+  bind('ticketSearchInput', 'input', tickets.renderTicketsExplorer);
+  bind('catalogSearchInput', 'input', catalog.renderCatalogAndAliases);
+  bind('expandAllTicketsBtn', 'click', () => {
+    state.data?.tickets_history.forEach(ticket => state.expandedTicketIds.add(ticket.ticket_id));
+    tickets.renderTicketsExplorer();
+  });
+  bind('collapseAllTicketsBtn', 'click', () => { state.expandedTicketIds.clear(); tickets.renderTicketsExplorer(); });
+  bind('ticketsListContainer', 'click', event => {
+    const button = event.target.closest('button[data-ticket-id]');
+    if (!button || !byId('ticketsListContainer').contains(button)) return;
+    const id = button.dataset.ticketId;
+    if (state.expandedTicketIds.has(id)) state.expandedTicketIds.delete(id);
+    else state.expandedTicketIds.add(id);
+    tickets.renderTicketsExplorer();
+  });
+  bind('exportCsvBtn', 'click', () => {
+    if (!state.data) return;
+    const { activeItems } = selectData(state.data, state.filters);
+    downloadFile(createCsv(activeItems), 'audit_tickets_export.csv', 'text/csv;charset=utf-8;');
+    ui.showToast(`Export CSV : ${activeItems.length} lignes actives.`);
+  });
+  bind('exportJsonBtn', 'click', () => {
+    if (!state.rawData) return;
+    // Export original Drive data, not view-specific normalized objects.
+    downloadFile(JSON.stringify(state.rawData, null, 2), 'grocery_audit_master_v3.json', 'application/json');
+  });
+  byId('appVersionBadge').textContent = `Application ${APP_VERSION}`;
+  window.addEventListener('unhandledrejection', event => {
+    console.error('[AUDIT_UNHANDLED_REJECTION]', event.reason);
+    ui.showToast(`Erreur asynchrone : ${event.reason?.message ?? String(event.reason)}`, true);
+  });
+  filterControls.populate();
+  refreshAllViews();
+  const ready = refreshDrive();
+  return { state, ready, refreshDrive };
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => startApp(), { once: true });
+} else {
+  startApp();
+}
+})();
+</script>
+
+</body>
+</html>

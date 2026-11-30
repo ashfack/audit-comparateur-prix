@@ -1,0 +1,14 @@
+{
+  "name": "grocery-audit-google-sites",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Sources lisibles et HTML unique pour Google Sites, données Apps Script uniquement.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.js",
+    "check": "node --test tests/*.test.js && node build.mjs",
+    "audit": "node audit-data.mjs"
+  }
+}

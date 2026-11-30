@@ -1,0 +1,37 @@
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+.font-mono-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.tab-active {
+  border-bottom: 2px solid #059669;
+  color: #059669;
+  background-color: #ecfdf5;
+}
+
+/* Usable controls and diagnostics also when a request fails. */
+button:disabled { opacity: .55; cursor: wait; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #059669; outline-offset: 3px; }
+#dataQualityList { padding-left: 1.2rem; list-style: disc; }
+
+/* Preserve view visibility even if the styling CDN cannot be reached. */
+.hidden { display: none !important; }

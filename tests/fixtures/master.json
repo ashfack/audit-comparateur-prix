@@ -1,0 +1,27 @@
+{
+  "schema_version": "3.3_STRICT_AUDIT_MASTER",
+  "products_catalog": {
+    "MILK": { "canonical_id": "MILK", "canonical_name": "Lait 8 × 1 L", "group_id": "LAIT", "category": "Crémerie", "tier": "NATIONAL", "default_unit": "L", "unit_volume_or_weight": 8 },
+    "CHIPS": { "canonical_id": "CHIPS", "canonical_name": "Chips 120 g", "group_id": "CHIPS", "category": "Épicerie", "tier": "NATIONAL", "default_unit": "kg", "unit_volume_or_weight": 0.12 },
+    "FRUIT": { "canonical_id": "FRUIT", "canonical_name": "Fruit à la pièce", "category": "Fruits", "tier": "UNBRANDED", "default_unit": "u", "unit_volume_or_weight": 1 }
+  },
+  "alias_mappings": { "MILK": { "canonical_id": "MILK", "raw_aliases": ["LAIT PACK"] } },
+  "tickets_history": [
+    {
+      "ticket_id": 1, "enseigne": "Magasin A", "ville": "Ville A", "date": "2026-08-12", "status": "VALIDATED",
+      "total_ttc_before_discounts": 36.6, "total_discounts_ttc": 9.15, "total_ttc_paid": 27.45, "total_loyalty_cashback_ttc": 1,
+      "items": [
+        { "line_number": 1, "raw_label": "LAIT PACK", "canonical_id": "MILK", "qty": 4, "weight_or_volume": 32, "unit_measure": "L", "unit_price_ttc_before_discount": 9.15, "discount_amount_ttc": 9.15, "line_total_ttc_after_discount": 27.45, "loyalty_cashback_amount_ttc": 1, "is_voided": false, "normalized_unit_price_ttc": 0.8578 }
+      ]
+    },
+    {
+      "ticket_id": 2, "enseigne": "Magasin B", "date": "2027-01-03", "status": "VALIDATED",
+      "total_ttc_before_discounts": 6.67, "total_discounts_ttc": 4.29, "total_ttc_paid": 2.38,
+      "items": [
+        { "line_number": 1, "raw_label": "CHIPS", "canonical_id": "CHIPS", "qty": 1, "weight_or_volume": 0.12, "unit_measure": "kg", "unit_price_ttc_before_discount": 1.59, "discount_amount_ttc": 0.8, "line_total_ttc_after_discount": 0.79, "is_voided": false, "normalized_unit_price_ttc": 6.5833 },
+        { "line_number": 2, "raw_label": "CHIPS", "canonical_id": "CHIPS", "qty": 1, "weight_or_volume": 0.12, "unit_measure": "kg", "unit_price_ttc_before_discount": 1.59, "discount_amount_ttc": 0, "line_total_ttc_after_discount": 1.59, "is_voided": false, "normalized_unit_price_ttc": 13.25 },
+        { "line_number": 3, "raw_label": "FRUIT ANNULÉ", "canonical_id": "FRUIT", "qty": 1, "weight_or_volume": 1, "unit_measure": "u", "unit_price_ttc_before_discount": 3.49, "discount_amount_ttc": 3.49, "line_total_ttc_after_discount": 0, "is_voided": true, "normalized_unit_price_ttc": null }
+      ]
+    }
+  ]
+}
