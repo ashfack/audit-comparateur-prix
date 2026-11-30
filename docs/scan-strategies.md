@@ -6,7 +6,7 @@ Le scanner lit directement le texte d’un PDF lorsque celui-ci en contient ; il
 
 | Ordre | Stratégie | Critères et traitement |
 |---|---|---|
-| 1 | `ScaleReceipt` | Repère un en-tête contenant « article » et « kg », puis au moins une ligne de nom suivie d’une ligne code, poids, prix au kilo et montant. Le poids et le prix doivent être positifs et leur produit ne doit pas différer du montant de plus de 0,05 €. Les deux lignes sont préparées pour l’analyse commune. |
+| 1 | `ScaleReceipt` | Repère un en-tête contenant « article » et « kg », puis au moins une ligne de nom suivie d’une ligne code, poids, prix au kilo et montant. Le poids et le prix doivent être positifs et leur produit ne doit pas différer du montant de plus de 0,05 €. Elle prend aussi en charge les chiffres répartis sur les deux lignes par l’OCR, à condition de retrouver un seul poids et un montant cohérent. Les deux lignes sont préparées pour l’analyse commune. |
 | 2 | `StandardReceipt` | Accepte tous les documents et conserve les lignes telles quelles. C’est la stratégie de repli. |
 
 Le premier élément de `STRATEGIES` dont `matches(lines)` renvoie vrai est utilisé. `StandardReceipt` doit donc rester en dernière position : elle correspond aussi aux documents qui correspondent à une stratégie spécialisée. Le choix est silencieux ; il ne détecte pas automatiquement plusieurs stratégies spécialisées compatibles. Une stratégie de balance peut aussi ne pas être choisie si l’OCR altère son en-tête ou ses données numériques : le scanner revient alors au traitement standard.

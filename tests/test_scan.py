@@ -340,3 +340,33 @@ def test_scale_strategy_rejects_mismatched_amount_and_other_formats():
     assert select_strategy(["Article kg €/kg", "FRUIT", "12345 2,500 2,00 50,00"]).name == "standard"
     assert select_strategy(["FRUIT 2,500kg 2,00€/kg 5,00"]).name == "standard"
     assert select_strategy(["NUMERO 12345", "2,500 2,00 5,00"]).name == "standard"
+
+
+def test_scale_strategy_handles_skewed_ocr_blocks_and_digits_in_product(raw):
+    from grocery_audit.receipt_strategies import select_strategy
+
+    data, _ = normalize_master(raw)
+    values = [
+        "Article kg €/kg",
+        "CUISSE DE POULET HALAL 400+ 2,50 10,10",
+        "60017 4,040",
+        "MERGUEZ 0,700 9,99 6,99",
+        "30019",
+        "Total: 2 17,09",
+    ]
+    assert select_strategy(values).name == "scale"
+    draft = parse_ocr(
+        [TextLine(value, 1, i * 20, 0) for i, value in enumerate(values)], data.products, data.product_aliases
+    )
+    assert [(line.raw_label, line.quantity, line.unit, line.net_amount) for line in draft.lines] == [
+        ("CUISSE DE POULET HALAL 400+", 4.04, "kg", 10.1),
+        ("MERGUEZ", 0.7, "kg", 6.99),
+    ]
+    assert draft.total == 17.09
+
+
+def test_scale_strategy_rejects_ambiguous_or_inconsistent_skewed_weights():
+    from grocery_audit.receipt_strategies import select_strategy
+
+    assert select_strategy(["Article kg €/kg", "POULET 4,040 2,50 10,10", "60017 4,040"]).name == "standard"
+    assert select_strategy(["Article kg €/kg", "POULET 2,50 100,10", "60017 4,040"]).name == "standard"

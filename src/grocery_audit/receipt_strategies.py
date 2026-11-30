@@ -24,16 +24,37 @@ class ScaleReceipt:
         re.I,
     )
 
+    shifted_label = re.compile(
+        r"^(.+?)\s+(?:(\d+[.,]\d{3})\s+)?(\d+[.,]\d{2})\s+(\d+[.,]\d{2})\s*(?:€|EUR)?\s*$",
+        re.I,
+    )
+    shifted_code = re.compile(r"^\s*\d{3,}(?:\s+(\d+[.,]\d{3}))?\s*$")
+
+    @staticmethod
+    def valid(label, weight, price, amount):
+        if not re.search(r"[A-Za-zÀ-ÿ]", label) or "€" in label:
+            return False
+        weight, price, amount = (Decimal(value.replace(",", ".")) for value in (weight, price, amount))
+        return weight > 0 and price > 0 and abs(weight * price - amount) <= Decimal("0.05")
+
     def pairs(self, lines):
         for index in range(1, len(lines)):
-            match = self.row.fullmatch(lines[index])
-            label = lines[index - 1].strip()
-            if not match or not re.search(r"[A-Za-zÀ-ÿ]", label) or re.search(r"\d|€", label):
+            previous, current = lines[index - 1].strip(), lines[index].strip()
+            row = self.row.fullmatch(current)
+            if row and self.valid(previous, *row.groups()):
+                yield index, previous, row.groups()
                 continue
-            weight, price, amount = (Decimal(value.replace(",", ".")) for value in match.groups())
-            if weight <= 0 or price <= 0 or abs(weight * price - amount) > Decimal("0.05"):
+            label, code = self.shifted_label.fullmatch(previous), self.shifted_code.fullmatch(current)
+            if not label or not code:
                 continue
-            yield index, label, match.groups()
+            name, left_weight, price, amount = label.groups()
+            right_weight = code.group(1)
+            # Le poids doit figurer une seule fois : ne pas inventer une valeur ambiguë.
+            if bool(left_weight) == bool(right_weight):
+                continue
+            weight = left_weight or right_weight
+            if self.valid(name, weight, price, amount):
+                yield index, name, (weight, price, amount)
 
     def matches(self, lines):
         header = any(
