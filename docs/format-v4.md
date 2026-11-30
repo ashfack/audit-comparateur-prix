@@ -191,8 +191,9 @@ chaînes en mémoire ; les dictionnaires de produits et d’alias restent des
 dictionnaires. Les résultats JavaScript historiques restent un oracle de test,
 sans prise en charge runtime de l’ancien format.
 
-Les contrôles de rapprochement sont conservés ; l’adaptateur contrôle aussi
-les clés des dictionnaires et le nombre de tickets validés. La vue catalogue
+Les rapprochements utiles aux totaux et prix sont conservés ; l’adaptateur
+contrôle aussi les clés des dictionnaires. Les contrôles du récapitulatif et
+du statut ont été retirés : ils ne pilotent pas la consultation. La vue catalogue
 retrouve les libellés d’alias par référence, sans répéter les métadonnées produit.
 Un ancien instantané de session au format v3 est retiré et provoque une nouvelle
 lecture ; une réponse v3 échoue avec un message explicite.

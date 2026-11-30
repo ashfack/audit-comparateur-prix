@@ -153,22 +153,19 @@ Le schéma de référence décrit les champs attendus dans le master complet.
 
 ## Source et représentation en mémoire
 
-`src/grocery_audit/data.py` accepte seulement la version v4, conserve les noms
-de champs et les dictionnaires, normalise les valeurs et enrichit les lignes
-avec `canonical_name`, `category` et `brand_type`. Les identifiants de ticket
-et numéros de ligne deviennent des chaînes pour leur usage interne ; le fichier
-source garde ses entiers. Aucun ancien nom de champ n’est ajouté comme alias.
+`src/grocery_audit/data.py` lit le JSON v4 et construit les objets typés de
+`src/grocery_audit/models.py` : master, produits, alias, tickets et lignes.
+Les résultats de filtrage et de comparaison sont également des objets typés.
+Les vues utilisent leurs attributs ; les objets ne proposent pas d’accès
+compatible avec un dictionnaire. Les identifiants de ticket et les numéros
+de ligne sont des chaînes en mémoire, et des entiers dans le fichier source.
 
-Les calculs et les vues partagent les mêmes noms monétaires : `gross_amount`,
-`discount_amount`, `net_amount`, `loyalty_amount`, quel que soit le niveau.
-Le catalogue conserve les règles d’alias séparées ; leur rapprochement pour
-l’affichage ou la recherche est réalisé par la vue.
-`_fetch_log`, lorsqu’il est ajouté par Apps Script, reste accessible comme
-métadonnée de transport ; il n’appartient pas aux entités métier.
-
-Les quantités, annulations, valeurs négatives et contrôles sont précisés dans
-le [contrat et les règles de calcul](data-contract.md). Les déductions peuvent
-inclure une annulation ; elles ne représentent donc pas toutes une promotion.
+Les champs nécessaires à l’interface et aux calculs sont normalisés ; le
+nom du fichier communiqué par Apps Script est conservé comme métadonnée.
+Les objets ne recopient pas tous les champs supplémentaires du JSON source.
+Les alias sont rapprochés du catalogue dans la vue, sans duplication dans
+la source. Les quantités, annulations et contrôles sont précisés dans le
+[contrat de calcul](data-contract.md).
 
 ## Schéma et migration
 

@@ -1,8 +1,20 @@
-"""Calculs purs, sans dépendance à Streamlit ni au réseau."""
+"""Calculs purs sur les objets métier."""
 
 from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 from unicodedata import combining, normalize
+
+from grocery_audit.models import (
+    Amounts,
+    ComparedProduct,
+    Dashboard,
+    Master,
+    Observation,
+    SelectedLine,
+    SelectedReceipt,
+    StoreSummary,
+    TicketLine,
+)
 
 DEFAULT_FILTERS = dict(store="ALL", month="ALL", category="ALL", brand_type="ALL")
 AMOUNTS = dict(gross="gross_amount", discount="discount_amount", net="net_amount", cashback="loyalty_amount")
@@ -29,42 +41,41 @@ def french_order(value):
     return "".join(char for char in normalize("NFKD", value.casefold()) if not combining(char))
 
 
-def filter_choices(data):
-    tickets = data["receipts"]
-    items = [item for ticket in tickets for item in ticket["items"]]
+def filter_choices(data: Master):
+    items = [item for ticket in data.receipts for item in ticket.items]
     return {
-        "store": sorted({ticket["store_brand"] for ticket in tickets}, key=french_order),
-        "month": sorted({ticket["purchase_date"][:7] for ticket in tickets}),
-        "category": sorted({item["category"] for item in items}, key=french_order),
-        "brand_type": sorted({item["brand_type"] for item in items}, key=french_order),
+        "store": sorted({ticket.store_brand for ticket in data.receipts}, key=french_order),
+        "month": sorted({ticket.purchase_date[:7] for ticket in data.receipts}),
+        "category": sorted({item.category for item in items}, key=french_order),
+        "brand_type": sorted({item.brand_type for item in items}, key=french_order),
     }
 
 
-def line_totals(items):
-    return {key: money_sum(item[field] for item in items) for key, field in AMOUNTS.items()}
+def line_totals(items: list[TicketLine] | tuple[TicketLine, ...]) -> Amounts:
+    return Amounts(*(money_sum(getattr(item, field) for item in items) for field in AMOUNTS.values()))
 
 
-def select_data(data, filters):
-    """Enseigne/mois : tickets déclarés ; catégorie/gamme : lignes actives."""
+def select_data(data: Master, filters):
     tickets, items = [], []
     whole = filters["category"] == filters["brand_type"] == "ALL"
-    for ticket in data["receipts"]:
-        if filters["store"] not in ("ALL", ticket["store_brand"]):
+    for ticket in data.receipts:
+        if filters["store"] not in ("ALL", ticket.store_brand):
             continue
-        if filters["month"] != "ALL" and not ticket["purchase_date"].startswith(filters["month"]):
+        if filters["month"] != "ALL" and not ticket.purchase_date.startswith(filters["month"]):
             continue
-        lines = [
+        lines = tuple(
             item
-            for item in ticket["items"]
-            if all(filters[key] in ("ALL", item[key]) for key in ("category", "brand_type"))
-        ]
+            for item in ticket.items
+            if all(filters[key] in ("ALL", getattr(item, key)) for key in ("category", "brand_type"))
+        )
         if not lines:
             continue
-        active = [item for item in lines if not item["is_voided"]]
-        context = {key: ticket[key] for key in ("receipt_id", "purchase_date", "store_brand", "store_city")}
-        items.extend({**item, **context} for item in active)
-        totals = {key: ticket[field] for key, field in AMOUNTS.items()} if whole else line_totals(active)
-        tickets.append({**ticket, "filtered_items": lines, **{f"filtered_{k}": v for k, v in totals.items()}})
+        active = [item for item in lines if not item.is_voided]
+        items.extend(SelectedLine(item, ticket) for item in active)
+        totals = (
+            Amounts(*(getattr(ticket, field) for field in AMOUNTS.values())) if whole else line_totals(active)
+        )
+        tickets.append(SelectedReceipt(ticket, lines, totals))
     basis = (
         "Montants déclarés des tickets ; le brut et les déductions peuvent inclure des annulations."
         if whole
@@ -73,105 +84,105 @@ def select_data(data, filters):
     return tickets, items, basis
 
 
-def dashboard(tickets):
-    totals = {key: money_sum(ticket[f"filtered_{key}"] for ticket in tickets) for key in AMOUNTS}
+def dashboard(tickets: list[SelectedReceipt]) -> Dashboard:
+    totals = Amounts(*(money_sum(getattr(ticket.totals, field) for ticket in tickets) for field in AMOUNTS))
     count = len(tickets)
-    return {
-        "totalTickets": count,
-        "totalGross": totals["gross"],
-        "totalDiscount": totals["discount"],
-        "totalNet": totals["net"],
-        "totalCashback": totals["cashback"],
-        "realNetCost": money_sum([totals["net"], -totals["cashback"]]),
-        "totalSaved": money_sum([totals["discount"], totals["cashback"]]),
-        "discountRate": totals["discount"] / totals["gross"] * 100 if totals["gross"] > 0 else 0,
-        "avgGross": totals["gross"] / count if count else 0,
-        "avgNet": totals["net"] / count if count else 0,
-    }
+    return Dashboard(
+        count,
+        totals.gross,
+        totals.discount,
+        totals.net,
+        totals.cashback,
+        money_sum([totals.net, -totals.cashback]),
+        money_sum([totals.discount, totals.cashback]),
+        totals.discount / totals.gross * 100 if totals.gross > 0 else 0,
+        totals.gross / count if count else 0,
+        totals.net / count if count else 0,
+    )
 
 
-def group_money(rows, key, amount):
+def group_money(rows: list[SelectedLine], key: str, amount: str):
     groups = defaultdict(int)
     for row in rows:
-        groups[row[key]] += cents(row[amount])
+        groups[getattr(row.line, key)] += cents(getattr(row.line, amount))
     return sorted(((key, value / 100) for key, value in groups.items()), key=lambda pair: -pair[1])
 
 
-def summarize_stores(tickets):
-    stores = {}
+def summarize_stores(tickets: list[SelectedReceipt]) -> list[StoreSummary]:
+    stores = defaultdict(list)
     for ticket in tickets:
-        row = stores.setdefault(
-            ticket["store_brand"],
-            dict(store=ticket["store_brand"], tickets=0, lines=0, **dict.fromkeys(AMOUNTS, 0)),
+        stores[ticket.receipt.store_brand].append(ticket)
+    result = []
+    for store, entries in stores.items():
+        result.append(
+            StoreSummary(
+                store,
+                len(entries),
+                sum(not i.is_voided for e in entries for i in e.items),
+                *(money_sum(getattr(e.totals, field) for e in entries) for field in AMOUNTS),
+            )
         )
-        row["tickets"] += 1
-        row["lines"] += sum(not item["is_voided"] for item in ticket["filtered_items"])
-        for key in AMOUNTS:
-            row[key] = money_sum([row[key], ticket[f"filtered_{key}"]])
-    return sorted(stores.values(), key=lambda row: -row["net"])
+    return sorted(result, key=lambda row: -row.net)
 
 
-def unit_price(item, mode):
+def unit_price(item: TicketLine, mode: str):
     if mode == "gross":
-        return item["gross_amount"] / item["total_quantity"]
+        return item.gross_amount / item.total_quantity
     if mode == "effective":
-        return max(0, money_sum([item["net_amount"], -item["loyalty_amount"]])) / item["total_quantity"]
-    return item["net_price_per_unit"]
+        return max(0, money_sum([item.net_amount, -item.loyalty_amount])) / item.total_quantity
+    return item.net_price_per_unit
 
 
-def compare_prices(data, items, *, mode="net", unit="ALL", only_multi=False, search=""):
-    """Observations historiques par ligne ; les promotions ne sont pas moyennées."""
-    catalog = data["products"]
+def compare_prices(
+    data: Master, items: list[SelectedLine], *, mode="net", unit="ALL", only_multi=False, search=""
+):
     groups = {}
-    for item in items:
-        if (
-            item["is_voided"]
-            or item["total_quantity"] <= 0
-            or (unit != "ALL" and unit_name(item["unit"]) != unit_name(unit))
-        ):
+    for selected in items:
+        item, ticket = selected.line, selected.receipt
+        if item.is_voided or item.total_quantity <= 0 or (unit != "ALL" and item.unit != unit_name(unit)):
             continue
-        key = item["canonical_id"], unit_name(item["unit"])
-        product = groups.setdefault(
-            key,
-            {
-                **{
-                    field: item[field]
-                    for field in ("canonical_id", "canonical_name", "category", "brand_type")
-                },
-                "group_id": catalog.get(key[0], {}).get("group_id", "GRP_MISC"),
-                "unit": key[1],
-                "observations": [],
-            },
-        )
-        product["observations"].append(
-            {
-                **{
-                    field: item[field]
-                    for field in ("receipt_id", "purchase_date", "store_brand", "store_city", "raw_label")
-                },
-                "unit_price": float(
-                    Decimal.from_float(float(unit_price(item, mode))).quantize(
-                        Decimal("0.001"), rounding=ROUND_HALF_UP
-                    )
+        key = item.canonical_id, item.unit
+        groups.setdefault(key, []).append(
+            (
+                selected,
+                Observation(
+                    ticket.receipt_id,
+                    ticket.purchase_date,
+                    ticket.store_brand,
+                    ticket.store_city,
+                    item.raw_label,
+                    float(
+                        Decimal.from_float(float(unit_price(item, mode))).quantize(
+                            Decimal("0.001"), rounding=ROUND_HALF_UP
+                        )
+                    ),
                 ),
-            }
+            )
         )
     products = []
-    for product in groups.values():
-        observations = sorted(product["observations"], key=lambda row: row["unit_price"])
-        low, high = observations[0]["unit_price"], observations[-1]["unit_price"]
-        values = [product[field] for field in ("canonical_name", "canonical_id", "group_id")]
-        values += [value for row in observations for value in (row["store_brand"], row["raw_label"])]
+    for key, group in groups.items():
+        item = group[0][0].line
+        observations = tuple(sorted((pair[1] for pair in group), key=lambda row: row.unit_price))
+        low, high = observations[0].unit_price, observations[-1].unit_price
+        product = data.products.get(key[0])
+        group_id = product.group_id if product else "GRP_MISC"
+        values = [item.canonical_name, item.canonical_id, group_id]
+        values += [value for row in observations for value in (row.store_brand, row.raw_label)]
         if (only_multi and len(observations) < 2) or not matches(search, values):
             continue
         products.append(
-            {
-                **product,
-                "observations": observations,
-                "minPrice": low,
-                "maxPrice": high,
-                "spreadPct": (high - low) / low * 100 if low > 0 else 0,
-                "distinctStores": len({row["store_brand"] for row in observations}),
-            }
+            ComparedProduct(
+                item.canonical_id,
+                item.canonical_name,
+                item.category,
+                item.brand_type,
+                group_id,
+                key[1],
+                observations,
+                low,
+                high,
+                (high - low) / low * 100 if low > 0 else 0,
+                len({row.store_brand for row in observations}),
+            )
         )
-    return sorted(products, key=lambda row: (-row["spreadPct"], -len(row["observations"])))
+    return sorted(products, key=lambda row: (-row.spread_pct, -len(row.observations)))

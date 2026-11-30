@@ -23,7 +23,7 @@ def main():
         )
         refresh = st.button("Actualiser Drive", key="refresh", type="primary")
     snapshot = st.session_state.get("snapshot")
-    if snapshot and snapshot["data"].get("schema_version") != SCHEMA_VERSION:
+    if snapshot and getattr(snapshot["data"], "schema_version", None) != SCHEMA_VERSION:
         st.session_state.pop("source_error", None)
     if refresh or "source_error" not in st.session_state:
         with st.spinner("Lecture et contrôle des données Drive…"):
@@ -34,13 +34,11 @@ def main():
         st.button("Réessayer", on_click=lambda: st.session_state.pop("source_error", None))
         st.stop()
     data = snapshot["data"]
-    dates = sorted(ticket["purchase_date"] for ticket in data["receipts"])
-    source = data.get("_fetch_log")
-    source = source if isinstance(source, dict) else {}
+    dates = sorted(ticket.purchase_date for ticket in data.receipts)
     period = f"{dates[0]} → {dates[-1]}" if dates else "Aucune date"
-    st.success(f"Drive OK · {len(data['receipts'])} tickets · {period}")
+    st.success(f"Drive OK · {len(data.receipts)} tickets · {period}")
     st.caption(
-        f"Dernière lecture : {st.session_state['loaded_at']} · Fichier : {source.get('matched_file_name', 'non communiqué par Apps Script')}"
+        f"Dernière lecture : {st.session_state['loaded_at']} · Fichier : {data.source_filename or 'non communiqué par Apps Script'}"
     )
     if snapshot["issues"]:
         warnings = sum(issue["level"] == "warning" for issue in snapshot["issues"])

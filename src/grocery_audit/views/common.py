@@ -97,7 +97,7 @@ def table(rows, fields, key):
     frame = pd.DataFrame(rows).reindex(columns=fields)
     if "raw_aliases" in frame:
         frame["raw_aliases"] = frame["raw_aliases"].map(
-            lambda value: value if isinstance(value, list) else []
+            lambda value: list(value) if isinstance(value, (list, tuple)) else []
         )
     if "unit" in frame:
         frame["unit"] = frame["unit"].replace("unit", "u")

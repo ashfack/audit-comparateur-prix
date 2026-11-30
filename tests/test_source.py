@@ -21,7 +21,7 @@ def test_http_loading_and_cache_busting(raw, monkeypatch):
     get = MagicMock(return_value=response(json.dumps(raw)))
     monkeypatch.setattr(source.requests, "get", get)
     result = source.fetch_master("https://example.test/exec?existing=1")
-    assert len(result["data"]["receipts"]) == 2
+    assert len(result["data"].receipts) == 2
     assert "existing=1&t=" in get.call_args.args[0]
     assert get.call_args.kwargs["timeout"] == 10
 

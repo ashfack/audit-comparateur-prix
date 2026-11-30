@@ -23,24 +23,20 @@ def tickets_view(tickets):
         if matches(
             search,
             [
-                ticket["receipt_id"],
-                ticket["store_brand"],
-                ticket["store_city"],
-                ticket["purchase_date"],
-                date_fr(ticket["purchase_date"]),
-                *[
-                    value
-                    for item in ticket["filtered_items"]
-                    for value in (item["raw_label"], item["canonical_name"])
-                ],
+                ticket.receipt.receipt_id,
+                ticket.receipt.store_brand,
+                ticket.receipt.store_city,
+                ticket.receipt.purchase_date,
+                date_fr(ticket.receipt.purchase_date),
+                *[value for item in ticket.items for value in (item.raw_label, item.canonical_name)],
             ],
         )
     ]
     if not visible:
         st.info("Aucun ticket dans ce périmètre.")
     for ticket in visible:
-        tid = ticket["receipt_id"]
-        label = f"{date_fr(ticket['purchase_date'])} · {ticket['store_brand']} · {ticket['store_city']} · {euro(ticket['filtered_net'])} · Ticket {tid}"
+        tid = ticket.receipt.receipt_id
+        label = f"{date_fr(ticket.receipt.purchase_date)} · {ticket.receipt.store_brand} · {ticket.receipt.store_city} · {euro(ticket.totals.net)} · Ticket {tid}"
         with st.expander(
             label,
             expanded=st.session_state.get("expand_all", False),
@@ -48,7 +44,7 @@ def tickets_view(tickets):
         ):
             metric_cards(
                 [
-                    (name, euro(ticket[f"filtered_{field}"]))
+                    (name, euro(getattr(ticket.totals, field)))
                     for field, name in (
                         ("gross", "Brut"),
                         ("discount", "Déductions"),
@@ -58,6 +54,6 @@ def tickets_view(tickets):
                 ],
                 columns=4,
             )
-            if ticket.get("notes"):
-                st.text(ticket["notes"])
-            ticket_table(ticket["filtered_items"])
+            if ticket.receipt.notes:
+                st.text(ticket.receipt.notes)
+            ticket_table(ticket.items)

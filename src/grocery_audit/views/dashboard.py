@@ -1,5 +1,7 @@
 """Indicateurs, graphiques et synthèse par enseigne."""
 
+from dataclasses import asdict
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -11,16 +13,16 @@ from grocery_audit.views.common import date_fr, euro, metric_cards, table
 def dashboard_view(tickets, items):
     metrics = dashboard(tickets)
     cards = [
-        ("Tickets chargés", str(metrics["totalTickets"])),
-        ("Brut avant remises", euro(metrics["totalGross"])),
-        ("Déductions déclarées", euro(metrics["totalDiscount"])),
-        ("Net payé TTC", euro(metrics["totalNet"])),
-        ("Fidélité acquise", euro(metrics["totalCashback"])),
-        ("Net après fidélité acquise", euro(metrics["realNetCost"])),
+        ("Tickets chargés", str(metrics.total_tickets)),
+        ("Brut avant remises", euro(metrics.total_gross)),
+        ("Déductions déclarées", euro(metrics.total_discount)),
+        ("Net payé TTC", euro(metrics.total_net)),
+        ("Fidélité acquise", euro(metrics.total_cashback)),
+        ("Net après fidélité acquise", euro(metrics.real_net_cost)),
     ]
     metric_cards(cards)
     st.caption(
-        f"{len(items)} lignes actives · Panier net moyen : {euro(metrics['avgNet'])} · Taux de déduction : {metrics['discountRate']:.2f} %"
+        f"{len(items)} lignes actives · Panier net moyen : {euro(metrics.avg_net)} · Taux de déduction : {metrics.discount_rate:.2f} %"
     )
     st.caption("La fidélité acquise est un avantage futur. Les déductions peuvent inclure des annulations.")
     if not tickets:
@@ -38,7 +40,7 @@ def dashboard_view(tickets, items):
             ),
             (
                 "Dépenses nettes par enseigne",
-                [(row["store"], row["net"]) for row in stores],
+                [(row.store, row.net) for row in stores],
                 "Enseigne",
                 False,
             ),
@@ -61,12 +63,12 @@ def dashboard_view(tickets, items):
         rows = [
             {
                 "Passage": index,
-                "Date": date_fr(ticket["purchase_date"]),
-                "Enseigne": ticket["store_brand"],
-                "Net payé": ticket["filtered_net"],
-                "Brut": ticket["filtered_gross"],
+                "Date": date_fr(ticket.receipt.purchase_date),
+                "Enseigne": ticket.receipt.store_brand,
+                "Net payé": ticket.totals.net,
+                "Brut": ticket.totals.gross,
             }
-            for index, ticket in enumerate(sorted(tickets, key=lambda row: row["purchase_date"]), 1)
+            for index, ticket in enumerate(sorted(tickets, key=lambda row: row.receipt.purchase_date), 1)
         ]
         frame = pd.DataFrame(rows).melt(
             id_vars=["Passage", "Date", "Enseigne"], var_name="Série", value_name="Montant"
@@ -96,7 +98,7 @@ def dashboard_view(tickets, items):
             st.info("Aucune ligne active pour ce graphique.")
     st.subheader("Synthèse par enseigne")
     table(
-        [{**row, "real": money_sum([row["net"], -row["cashback"]])} for row in stores],
+        [{**asdict(row), "real": money_sum([row.net, -row.cashback])} for row in stores],
         ["store", "tickets", "lines", "gross", "discount", "net", "cashback", "real"],
         "stores",
     )

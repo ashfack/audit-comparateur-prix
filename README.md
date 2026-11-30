@@ -49,7 +49,8 @@ annulation comme une économie ou la fidélité future comme un paiement déjà 
 | `app.py` | Point d’entrée minimal pour lancer Streamlit |
 | `src/grocery_audit/app.py` | Démarrage, chargement de session, erreurs et quatre onglets |
 | `src/grocery_audit/config.py` | Version, schéma, URL Apps Script et délai réseau |
-| `src/grocery_audit/data.py` | Adaptation des champs JSON et contrôles de cohérence |
+| `src/grocery_audit/data.py` | Lecture JSON, contrôles utiles et construction des objets |
+| `src/grocery_audit/models.py` | Types des tickets, produits et résultats de consultation |
 | `src/grocery_audit/analysis.py` | Filtrage, totaux, agrégations et prix comparés ; aucun accès réseau ou Streamlit |
 | `src/grocery_audit/source.py` | Lecture HTTP et renouvellement de session |
 | `src/grocery_audit/views/dashboard.py` | Indicateurs et graphiques |

@@ -5,6 +5,7 @@ import re
 from datetime import date
 
 from grocery_audit.analysis import AMOUNTS, cents, line_totals, money_sum, unit_name
+from grocery_audit.models import Master, Product, ProductAlias, Receipt, TicketLine
 from grocery_audit.config import SCHEMA_VERSION
 
 
@@ -96,9 +97,7 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
         add_issue(
             issues, "UNIT_PRICE_MISMATCH", f"{path} : prix normalisé différent du net divisé par la quantité."
         )
-    if abs(cents(gross) - cents(discount) - cents(net)) > 1:
-        add_issue(issues, "LINE_AMOUNT_MISMATCH", f"{path} : brut − remise différent du net.")
-    return {
+    normalized = {
         **item,
         "line_number": line_number,
         "canonical_id": cid,
@@ -122,6 +121,28 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
         },
         "net_price_per_unit": None if voided and item.get("net_price_per_unit") is None else price,
     }
+    return TicketLine(
+        *(
+            normalized[field]
+            for field in (
+                "line_number",
+                "canonical_id",
+                "raw_label",
+                "canonical_name",
+                "category",
+                "brand_type",
+                "quantity",
+                "total_quantity",
+                "unit",
+                "gross_amount",
+                "discount_amount",
+                "net_amount",
+                "loyalty_amount",
+                "net_price_per_unit",
+                "is_voided",
+            )
+        )
+    )
 
 
 def normalize_master(payload):
@@ -162,40 +183,18 @@ def normalize_master(payload):
         if not isinstance(ticket.get("items"), list):
             raise DataError(f"{path} : items doit être un tableau.")
         items = [normalize_item(item, i, tid, catalog, issues) for i, item in enumerate(ticket["items"])]
-        if len({item["line_number"] for item in items}) != len(items):
+        if len({item.line_number for item in items}) != len(items):
             raise DataError(f"{path} : numéro de ligne dupliqué.")
-        active_totals = line_totals([item for item in items if not item["is_voided"]])
+        active_totals = line_totals([item for item in items if not item.is_voided])
         declared = {
-            key: number(ticket.get(field), f"{path}.{field}", active_totals[key])
+            key: number(ticket.get(field), f"{path}.{field}", getattr(active_totals, key))
             for key, field in AMOUNTS.items()
         }
 
-        def differs(totals):
-            return any(abs(cents(declared[key]) - cents(totals[key])) > 1 for key in AMOUNTS)
-
-        if differs(active_totals):
-            explained = not differs(line_totals(items))
-            delta = ", ".join(
-                f"{key} {money_sum([declared[key], -active_totals[key]]):.2f} €" for key in AMOUNTS
-            )
-            add_issue(
-                issues,
-                "VOIDED_INCLUDED" if explained else "TICKET_AMOUNT_MISMATCH",
-                f"{path} : les totaux déclarés incluent les annulations ; celles-ci ne sont pas des économies commerciales."
-                if explained
-                else f"{path} : écart entre totaux déclarés et lignes actives ({delta}).",
-                "info" if explained else "warning",
-            )
-        if abs(cents(declared["gross"]) - cents(declared["discount"]) - cents(declared["net"])) > 1:
-            add_issue(
-                issues, "TICKET_EQUATION_MISMATCH", f"{path} : brut déclaré − remises différent du net."
-            )
-        if ticket.get("status") != "VALIDATED":
-            add_issue(
-                issues,
-                "TICKET_STATUS",
-                f"{path} : statut {ticket.get('status', 'absent')} ; ticket conservé.",
-            )
+        if any(abs(cents(declared[key]) - cents(getattr(active_totals, key))) > 1 for key in AMOUNTS):
+            all_totals = line_totals(items)
+            if any(abs(cents(declared[key]) - cents(getattr(all_totals, key))) > 1 for key in AMOUNTS):
+                add_issue(issues, "TICKET_AMOUNT_MISMATCH", f"{path} : totaux différents des lignes.")
         tickets.append(
             {
                 **ticket,
@@ -217,31 +216,44 @@ def normalize_master(payload):
         if cid not in catalog:
             add_issue(issues, "MISSING_PRODUCT", f"Alias {cid} : produit absent du catalogue.")
         aliases[cid] = dict(alias, canonical_id=cid)
-    summary = payload.get("summary", {})
-    if isinstance(summary, dict):
-        for field in AMOUNTS.values():
-            if (
-                summary.get(field) is not None
-                and abs(
-                    cents(number(summary[field], f"summary.{field}"))
-                    - cents(money_sum(t[field] for t in tickets))
-                )
-                > 1
-            ):
-                add_issue(issues, "SUMMARY_MISMATCH", f"summary.{field} : différent de la somme des tickets.")
-        counts = {
-            "receipt_count": len(tickets),
-            "validated_receipt_count": sum(t.get("status") == "VALIDATED" for t in tickets),
-        }
-        for field, expected in counts.items():
-            if summary.get(field) is not None and number(summary[field], f"summary.{field}") != expected:
-                add_issue(
-                    issues, "SUMMARY_COUNT_MISMATCH", f"summary.{field} : nombre différent des tickets."
-                )
-    return {
-        **payload,
-        "schema_version": SCHEMA_VERSION,
-        "receipts": tickets,
-        "product_aliases": aliases,
-        "products": catalog,
-    }, issues
+    products = {
+        cid: Product(
+            cid,
+            text(p.get("group_id")),
+            text(p.get("canonical_name", cid)),
+            text(p.get("category", "Non catégorisé")),
+            text(p.get("brand_type", "UNKNOWN")),
+            p.get("unit", ""),
+            p.get("quantity_per_item"),
+            text(p.get("brand")),
+            tuple(p["raw_aliases"]) if isinstance(p.get("raw_aliases"), list) else (),
+        )
+        for cid, p in catalog.items()
+    }
+    product_aliases = {
+        cid: ProductAlias(
+            cid,
+            text(a.get("reason")),
+            tuple(a.get("raw_aliases")) if isinstance(a.get("raw_aliases"), list) else (),
+            text(a.get("description")),
+        )
+        for cid, a in aliases.items()
+    }
+    receipts = tuple(
+        Receipt(
+            t["receipt_id"],
+            t["purchase_date"],
+            t["store_brand"],
+            t["store_city"],
+            t["gross_amount"],
+            t["discount_amount"],
+            t["net_amount"],
+            t["loyalty_amount"],
+            tuple(t["items"]),
+            text(t.get("notes")),
+        )
+        for t in tickets
+    )
+    log = payload.get("_fetch_log")
+    filename = text(log.get("matched_file_name")) if isinstance(log, dict) else ""
+    return Master(SCHEMA_VERSION, receipts, products, product_aliases, filename), issues

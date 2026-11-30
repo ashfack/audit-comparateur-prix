@@ -17,11 +17,14 @@ ruff format --check .
 python -m pytest -q
 ```
 
-Résultat : **49 tests réussis, 0 échec, 0 ignoré**. Le lint et le format passent.
+Résultat : **50 tests réussis, 0 échec, 0 ignoré**. Le lint et le format passent.
 La couverture de lignes n’est pas mesurée ; aucun outil de couverture n’est
 configuré dans ce projet.
 
 ## Tests automatisés hors ligne
+
+Les données et résultats sont des objets typés ; leur lecture par les vues
+et l’absence de compatibilité Mapping sont vérifiées.
 
 Le jeu fictif tests/fixtures/master.json est en v4. Les tests couvrent les packs,
 quantités, dates, types invalides, identifiants, montants, fidélité, annulations,
@@ -29,7 +32,7 @@ unités et prix négatifs. Les ajouts vérifient notamment :
 
 - Refus explicite de la version v3 et de l’ancienne unité source u.
 - Correspondance des clés des dictionnaires avec canonical_id.
-- Contrôle de validated_receipt_count dans summary.
+- Le récapitulatif summary ne détermine pas les indicateurs.
 - Priorité du brut explicite sur un recalcul et précision du prix normalisé.
 - Démo v4 complète de 3 tickets de 3 lignes, dont une annulée.
 - Recherche du catalogue par les libellés de product_aliases, sans répétition des métadonnées.
@@ -66,7 +69,7 @@ jsonschema est un outil d’analyse utilisé ici, pas une dépendance runtime aj
 | Fidélité acquise | 17,51 € |
 | Net après fidélité acquise | 799,73 € |
 | Alertes de rapprochement | 0 |
-| Informations | 1 : VOIDED_INCLUDED |
+| Informations | 0 : l’annulation expliquée ne génère plus d’alerte |
 
 Le moteur v3 inchangé a été extrait du Git HEAD de départ dans un répertoire
 temporaire hors du dépôt et exécuté sur le master v3. Les résultats du moteur

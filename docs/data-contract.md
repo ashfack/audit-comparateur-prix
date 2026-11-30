@@ -15,6 +15,8 @@ Les montants et prix sont implicitement en euros TTC.
 ## Normalisation et contrôles
 
 Les noms v4 sont utilisés de bout en bout, sans table de correspondance v3.
+Après lecture, les données et les résultats de consultation sont des objets
+typés, définis dans `src/grocery_audit/models.py`.
 `receipts` doit être un tableau ; chaque ticket contient un tableau `items`.
 `products` et `product_aliases` sont des dictionnaires, pas des listes.
 Leurs clés doivent correspondre à `canonical_id` et leurs identifiants être uniques.
@@ -68,8 +70,7 @@ historique de JavaScript, notamment 4,7375 → 4,737.
 - Net de ligne : explicite, sinon brut − déduction.
 - Déduction et fidélité absentes sur une ligne : zéro.
 - Montants de ticket absents, dont fidélité : somme des lignes actives.
-- summary : contrôlé contre les montants déclarés des tickets, sans réécriture.
-- receipt_count et validated_receipt_count : contrôlés contre les tickets chargés.
+- summary : non utilisé pour les indicateurs, calculés depuis les tickets.
 - Les écarts monétaires strictement supérieurs à un centime sont signalés.
 
 La normalisation ne réécrit pas les montants explicites pour masquer un écart.
@@ -86,8 +87,7 @@ dans le brut et les déductions. Les filtres de catégorie et de gamme recalcule
 les indicateurs depuis les lignes actives retenues. La base est indiquée à l’écran.
 
 Si l’écart entre le ticket et ses lignes actives est expliqué par ses lignes
-annulées, le contrôle VOIDED_INCLUDED est informatif. Sinon, une alerte est
-émise. La démo contient ce cas : pain annulé, brut et déduction de 2 €, net nul.
+annulées, aucune alerte n’est affichée. Sinon, une alerte est émise. La démo contient ce cas : pain annulé, brut et déduction de 2 €, net nul.
 Les annulations ne sont pas présentées comme des économies commerciales.
 La fidélité acquise est un avantage futur, distinct du net réellement payé.
 

@@ -27,13 +27,13 @@ def test_demo_is_complete_and_usable():
     tickets, items, _ = select_data(data, DEFAULT_FILTERS)
     assert raw == original
     assert len(tickets) == 3
-    assert all(len(t["items"]) == 3 for t in tickets)
+    assert all(len(t.items) == 3 for t in tickets)
     assert len(items) == 8
-    assert {i["unit"] for i in items} == {"L", "kg", "unit"}
-    assert dashboard(tickets)["totalNet"] == 39.1
-    assert [(i["code"], i["level"]) for i in issues] == [("VOIDED_INCLUDED", "info")]
-    voided = next(i for t in data["receipts"] for i in t["items"] if i["is_voided"])
-    assert voided["net_price_per_unit"] is None
+    assert {i.line.unit for i in items} == {"L", "kg", "unit"}
+    assert dashboard(tickets).total_net == 39.1
+    assert not issues
+    voided = next(i for t in data.receipts for i in t.items if i.is_voided)
+    assert voided.net_price_per_unit is None
     assert all(set(a) == {"canonical_id", "reason", "raw_aliases"} for a in raw["product_aliases"].values())
     for t in raw["receipts"]:
         for i in t["items"]:
@@ -44,23 +44,23 @@ def test_explicit_gross_and_net_unit_price_are_preserved(raw):
     item = raw["receipts"][0]["items"][0]
     item.update(gross_price_per_item=100, net_price_per_unit=0.857812345)
     data, _ = normalize_master(raw)
-    result = data["receipts"][0]["items"][0]
-    assert result["gross_amount"] == 36.6
-    assert result["net_price_per_unit"] == 0.857812345
+    result = data.receipts[0].items[0]
+    assert result.gross_amount == 36.6
+    assert result.net_price_per_unit == 0.857812345
 
 
 def test_line_gross_is_derived_if_not_provided(raw):
     del raw["receipts"][0]["items"][0]["gross_amount"]
     data, _ = normalize_master(raw)
-    assert data["receipts"][0]["items"][0]["gross_amount"] == 36.6
+    assert data.receipts[0].items[0].gross_amount == 36.6
 
 
 def test_negative_net_and_unit_price_remain_comparable(raw):
     raw["receipts"][0]["items"][0].update(net_amount=-1.6, net_price_per_unit=-0.05)
     data, _ = normalize_master(raw)
     _, items, _ = select_data(data, DEFAULT_FILTERS)
-    product = next(p for p in compare_prices(data, items) if p["canonical_id"] == "MILK")
-    assert product["minPrice"] == -0.05
+    product = next(p for p in compare_prices(data, items) if p.canonical_id == "MILK")
+    assert product.min_price == -0.05
 
 
 @pytest.mark.parametrize("collection", ["products", "product_aliases"])
@@ -70,12 +70,12 @@ def test_dictionary_key_must_match_canonical_id(raw, collection):
         normalize_master(raw)
 
 
-def test_validated_receipt_count_is_checked(raw):
-    raw["summary"]["validated_receipt_count"] = 999
-    _, issues = normalize_master(raw)
-    assert any(
-        i["code"] == "SUMMARY_COUNT_MISMATCH" and "validated_receipt_count" in i["message"] for i in issues
-    )
+def test_summary_does_not_affect_browsing(raw):
+    raw["summary"] = {"validated_receipt_count": 999, "net_amount": "invalide"}
+    data, issues = normalize_master(raw)
+    tickets, _, _ = select_data(data, DEFAULT_FILTERS)
+    assert dashboard(tickets).total_net == 29.83
+    assert not issues
 
 
 def test_product_alias_labels_are_searchable_without_metadata_duplication(raw, monkeypatch):
@@ -94,3 +94,28 @@ def test_old_session_snapshot_is_discarded_on_upgrade(raw, monkeypatch):
     assert not at.exception
     assert at.metric[3].value == "29,83 €"
     assert loader.call_count == 2
+
+
+def test_domain_and_results_are_typed_objects(raw):
+    from collections.abc import Mapping
+    from grocery_audit.models import (
+        Master,
+        Receipt,
+        TicketLine,
+        Product,
+        ProductAlias,
+        SelectedReceipt,
+        SelectedLine,
+        ComparedProduct,
+    )
+
+    data, _ = normalize_master(raw)
+    assert isinstance(data, Master) and not isinstance(data, Mapping)
+    assert isinstance(data.receipts[0], Receipt)
+    assert isinstance(data.receipts[0].items[0], TicketLine)
+    assert isinstance(data.products["MILK"], Product)
+    assert isinstance(data.product_aliases["MILK"], ProductAlias)
+    tickets, items, _ = select_data(data, DEFAULT_FILTERS)
+    assert isinstance(tickets[0], SelectedReceipt) and not isinstance(tickets[0], Mapping)
+    assert isinstance(items[0], SelectedLine)
+    assert isinstance(compare_prices(data, items)[0], ComparedProduct)

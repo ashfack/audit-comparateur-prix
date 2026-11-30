@@ -1,8 +1,11 @@
 """Prix historiques et détail des observations d’un produit."""
 
+from dataclasses import asdict, fields
+
 import streamlit as st
 
 from grocery_audit.analysis import compare_prices
+from grocery_audit.models import Observation
 from grocery_audit.views.common import select, table
 
 
@@ -27,20 +30,30 @@ def comparator_view(data, items):
     only_multi = st.checkbox("Plusieurs achats uniquement", key="only_multi")
     products = compare_prices(data, items, mode=mode, unit=unit, only_multi=only_multi, search=search)
     st.caption(
-        f"{len(products)} produit(s) · {sum(len(product['observations']) for product in products)} relevé(s)"
+        f"{len(products)} produit(s) · {sum(len(product.observations) for product in products)} relevé(s)"
     )
-    highlights = [product for product in products if len(product["observations"]) > 1][:3]
+    highlights = [product for product in products if len(product.observations) > 1][:3]
     for column, product in zip(st.columns(3), highlights):
         with column:
             st.metric(
-                product["canonical_name"],
-                f"{product['minPrice']:.3f} €/{'u' if product['unit'] == 'unit' else product['unit']}",
+                product.canonical_name,
+                f"{product.min_price:.3f} €/{'u' if product.unit == 'unit' else product.unit}",
             )
             st.caption(
-                f"Écart : {product['spreadPct']:.1f} % · Minimum chez {product['observations'][0]['store_brand']}"
+                f"Écart : {product.spread_pct:.1f} % · Minimum chez {product.observations[0].store_brand}"
             )
     table(
-        [{**product, "count": len(product["observations"])} for product in products],
+        [
+            {
+                **asdict(product),
+                "minPrice": product.min_price,
+                "maxPrice": product.max_price,
+                "spreadPct": product.spread_pct,
+                "distinctStores": product.distinct_stores,
+                "count": len(product.observations),
+            }
+            for product in products
+        ],
         [
             "canonical_name",
             "canonical_id",
@@ -57,10 +70,10 @@ def comparator_view(data, items):
         "comparison",
     )
     if products:
-        choices = {f"{product['canonical_id']} · {product['unit']}": product for product in products}
+        choices = {f"{product.canonical_id} · {product.unit}": product for product in products}
         chosen = select("Détail des relevés", list(choices), "comparison_product")
         table(
-            choices[chosen]["observations"],
-            ["receipt_id", "purchase_date", "store_brand", "store_city", "raw_label", "unit_price"],
+            [asdict(row) for row in choices[chosen].observations],
+            [field.name for field in fields(Observation)],
             "observations",
         )
