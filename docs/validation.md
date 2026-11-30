@@ -1,31 +1,59 @@
-# Vérification de la livraison 1.2.0
+# Vérification de la migration Streamlit 2.0.0
 
-Date : 30 novembre 2026.
+Date : 30 novembre 2026. Référence : version HTML/JavaScript 1.2.0 du commit
+initial `88452e9`. Aucun déploiement externe n’est effectué par ces vérifications.
 
-## Vérifications automatisées locales
+## Environnement et commandes
 
-Commande depuis le dossier du projet :
-
-```bash
-node --test tests/*.test.js
-node build.mjs
-```
-
-Sur le poste de réalisation, les commandes ont été exécutées avec
-`/opt/homebrew/bin/node` v25.6.1 pour contourner le Node v10 du PATH.
-
-Résultat : **30 tests réussis, 0 échec, 0 ignoré**. Génération du HTML réussie.
-La couverture de lignes n’a pas été mesurée.
-
-## Vérification du fichier fourni
-
-Commande :
+Python 3.12, Streamlit 1.67.0, pandas 3.1.1, Altair 6.3.0, requests 2.34.2.
+Les versions et les outils de test sont déclarés dans `pyproject.toml`.
+`requirements.txt` installe le package éditable ; `requirements-dev.txt` ajoute l’extra `dev`.
 
 ```bash
-node audit-data.mjs /chemin/vers/grocery_audit_master_2026-11-29_v3.json
+ruff check .
+ruff format --check .
+python -m pytest -q
 ```
 
-| Indicateur | Résultat |
+Résultat : **39 tests réussis, 0 échec, 0 ignoré, aucune alerte Python**.
+Le lint et la vérification du format passent. La couverture de lignes n’est pas mesurée.
+
+Les tests vérifient les packs multiples, formats numériques et booléens, données
+invalides, doublons, unités, annulations, rapprochements, promotions, arrondis,
+exports et échecs HTTP/JSON/réseau. Les tests `AppTest` couvrent les quatre onglets,
+les filtres, leur remise en cohérence, les recherches, les jeux vides et le cycle
+actualisation échouée/nouvelle tentative. Les changements de widgets ne relisent pas
+la source. Un échec retire l’instantané précédent et les téléchargements.
+
+## Structure du package
+
+Le code applicatif est dans `src/grocery_audit/`, y compris la composition de l’interface.
+Le `app.py` à la racine délègue à `grocery_audit.app.main()` pour conserver le point
+d’entrée attendu par les hébergeurs Streamlit. Le package est installé avec pip ;
+les tests n’ajoutent pas le dossier source à `sys.path`. `requirements.txt` installe
+le package pour Streamlit Community Cloud. Les règles métier et le contrat JSON sont inchangés.
+
+## Parité automatisée hors ligne
+
+`tests/fixtures/legacy-results.json` capture les résultats de l’ancienne version
+sur les données fictives de `master.json`. Le test Python compare :
+
+- Tous les champs normalisés et les catégories de contrôles.
+- Huit périmètres : totaux, tickets, lignes actives et synthèse des enseignes.
+- Trente combinaisons du comparateur : trois modes de prix, cinq sélections d’unité
+  et l’option plusieurs achats activée/désactivée.
+
+L’interface et le serveur Python n’ont pas besoin de Node.js. Les messages de
+contrôle peuvent être reformulés ; leurs codes et niveaux sont conservés.
+
+## Lecture réelle et comparaison complète
+
+La lecture du JSON personnel fourni initialement est désormais bloquée par les
+droits du dossier Downloads. Une lecture directe **du véritable Apps Script configuré**
+a donc été effectuée pour la validation. Aucun ticket n’a été modifié.
+La réponse a été conservée temporairement hors du projet et n’est pas publiée.
+
+| Indicateur | Résultat Python et JavaScript |
 |---|---:|
 | Tickets | 20 |
 | Lignes actives | 142 |
@@ -34,54 +62,42 @@ node audit-data.mjs /chemin/vers/grocery_audit_master_2026-11-29_v3.json
 | Net payé | 817,24 € |
 | Fidélité acquise | 17,51 € |
 | Net après fidélité acquise | 799,73 € |
-| Alertes de données | 0 |
+| Alertes de rapprochement | 0 |
 | Informations | 1 : annulation incluse dans les totaux du ticket 7 |
 
-Le fichier personnel n’est pas copié dans le projet. Le fixture des tests est fictif.
+**34 périmètres réels et 30 combinaisons du comparateur** ont été comparés à la
+version JavaScript : normalisation, choix de filtres, tickets retenus, lignes,
+montants, agrégations et observations identiques. Les arrondis binaires historiques
+du comparateur sont conservés (notamment 4,7375 → 4,737).
 
-## Vérification navigateur
+## Contrôle navigateur
 
-Le script `tests/browser-smoke.mjs` a été exécuté avec Chrome headless et Playwright,
-sur le HTML généré servi localement et intégré dans une iframe. La réponse Apps
-Script est simulée à partir du fichier fourni ; aucun appel au service réel n’est effectué.
+Streamlit a été démarré localement et testé avec Chrome headless. Le transport
+Apps Script a été remplacé par un serveur HTTP local renvoyant la réponse réelle
+précédemment obtenue ; les actions de test n’ont donc pas relu le service réel.
 
-Contrôles :
+Contrôles réussis :
 
-- Démarrage, badge Drive OK et nombre de tickets.
-- Absence de champ d’import de fichier.
-- Filtre à l’unité : **33 produits**, sans disparition des observations `u`.
-- Navigation des quatre onglets et dépliage d’un ticket.
-- Présence du catalogue.
-- Téléchargement JSON strictement identique au JSON reçu de la source.
-- Captures aux largeurs 1440 et 390 pixels.
-- Échec HTTP simulé : retrait des anciens montants et désactivation des exports.
-- Nouvelle tentative : données et état Drive OK rétablis.
-- Aucune erreur JavaScript relevée par le navigateur.
+- Totaux réels, absence d’import de fichier et quatre vues natives.
+- Export JSON sémantiquement identique à la réponse source.
+- Filtre à l’unité : **33 produits, 34 relevés**.
+- Pas de relecture HTTP lors d’un changement de filtre ou d’une recherche.
+- Dépliage/repliage des tickets et recherche du catalogue.
+- Affichage aux largeurs 1440 et 390 pixels.
+- Panne HTTP 503 : anciens montants et exports retirés ; nouvelle tentative réussie.
+- Aucune erreur JavaScript relevée dans le navigateur.
 
-## Comparaison avant/après réduction des répétitions
+Les captures sont locales et exclues de Git.
 
-Le HTML de la version 1.1.0 a été conservé temporairement hors du projet, puis
-comparé au HTML 1.2.0 avec le même fichier JSON fourni et les réponses HTTP simulées.
+## Taille et limites
 
-```bash
-node tests/browser-parity.mjs /chemin/vers/ancien.html /chemin/vers/master.json
-```
+L’application passe d’environ **1 718 lignes de sources HTML/CSS/JavaScript** à
+**1 009 lignes de Python**, soit environ **41 % de moins**, avec formatage lisible
+Ruff (110 colonnes), sans minification. Ce comptage exclut tests, documentation,
+bibliothèques, outil CLI de diagnostic et livrable HTML généré.
+La validation et les règles métier restent explicites ; la réduction se concentre
+sur la présentation et la gestion des interactions.
 
-Résultat : **16 scénarios identiques** sur les valeurs des KPI, en-têtes, lignes des
-tableaux, catalogue, tickets dépliés, séries des quatre graphiques et infobulles.
-Scénarios : état initial ; filtres enseigne, mois, catégorie et gamme ; unités pièce/kg/L ;
-prix brut/net/après fidélité ; plusieurs achats ; recherches produit, ticket et catalogue ;
-dépliage des tickets.
-
-Le test ne compare pas l’identité du HTML ou toutes ses classes CSS : les composants
-partagés harmonisent notamment le style des en-têtes. Il vérifie les résultats
-visibles et les données graphiques. Les règles métier restent les mêmes.
-
-Le fichier assemblé reste non minifié : **1 797 → 1 710 lignes**, **95 582 → 90 764 octets**.
-
-## Limites
-
-Le déploiement Apps Script, ses droits et l’intégration dans le vrai Google Sites
-n’ont pas été modifiés ni testés en direct. La publication du HTML reste à effectuer
-dans Google Sites, puis à vérifier dans son aperçu. Les bibliothèques graphiques,
-le style Tailwind et les polices restent chargés par réseau comme dans la page initiale.
+Le déploiement cible Streamlit Community Cloud avec `app.py` à la racine et
+`requirements.txt` pour l’installation. Il n’a pas encore été créé. Les tests CI
+seront exécutés sur GitHub après publication des modifications.

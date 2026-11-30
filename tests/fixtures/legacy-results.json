@@ -1,0 +1,2681 @@
+{
+  "data": {
+    "schema_version": "3.3_STRICT_AUDIT_MASTER",
+    "products_catalog": [
+      {
+        "canonical_id": "MILK",
+        "canonical_name": "Lait 8 × 1 L",
+        "group_id": "LAIT",
+        "category": "Crémerie",
+        "tier": "NATIONAL",
+        "default_unit": "L",
+        "unit_volume_or_weight": 8
+      },
+      {
+        "canonical_id": "CHIPS",
+        "canonical_name": "Chips 120 g",
+        "group_id": "CHIPS",
+        "category": "Épicerie",
+        "tier": "NATIONAL",
+        "default_unit": "kg",
+        "unit_volume_or_weight": 0.12
+      },
+      {
+        "canonical_id": "FRUIT",
+        "canonical_name": "Fruit à la pièce",
+        "category": "Fruits",
+        "tier": "UNBRANDED",
+        "default_unit": "u",
+        "unit_volume_or_weight": 1
+      }
+    ],
+    "alias_mappings": [
+      {
+        "mapping_id": "MILK",
+        "canonical_id": "MILK",
+        "raw_aliases": [
+          "LAIT PACK"
+        ]
+      }
+    ],
+    "tickets_history": [
+      {
+        "ticket_id": "1",
+        "enseigne": "Magasin A",
+        "ville": "Ville A",
+        "date": "2026-08-12",
+        "status": "VALIDATED",
+        "total_ttc_before_discounts": 36.6,
+        "total_discounts_ttc": 9.15,
+        "total_ttc_paid": 27.45,
+        "total_loyalty_cashback_ttc": 1,
+        "items": [
+          {
+            "line_number": 1,
+            "raw_label": "LAIT PACK",
+            "canonical_id": "MILK",
+            "qty": 4,
+            "weight_or_volume": 32,
+            "unit_measure": "L",
+            "unit_price_ttc_before_discount": 9.15,
+            "discount_amount_ttc": 9.15,
+            "line_total_ttc_after_discount": 27.45,
+            "loyalty_cashback_amount_ttc": 1,
+            "is_voided": false,
+            "normalized_unit_price_ttc": 0.8578,
+            "line_no": "1",
+            "canonical_name": "Lait 8 × 1 L",
+            "category": "Crémerie",
+            "tier": "NATIONAL",
+            "norm_qty": 32,
+            "unit": "L",
+            "gross_amount": 36.6,
+            "discount_amount": 9.15,
+            "net_amount": 27.45,
+            "loyalty_amount": 1
+          }
+        ],
+        "store_brand": "Magasin A",
+        "store_city": "Ville A",
+        "gross_total": 36.6,
+        "discount_total": 9.15,
+        "net_paid": 27.45,
+        "loyalty_cashback": 1
+      },
+      {
+        "ticket_id": "2",
+        "enseigne": "Magasin B",
+        "date": "2027-01-03",
+        "status": "VALIDATED",
+        "total_ttc_before_discounts": 6.67,
+        "total_discounts_ttc": 4.29,
+        "total_ttc_paid": 2.38,
+        "items": [
+          {
+            "line_number": 1,
+            "raw_label": "CHIPS",
+            "canonical_id": "CHIPS",
+            "qty": 1,
+            "weight_or_volume": 0.12,
+            "unit_measure": "kg",
+            "unit_price_ttc_before_discount": 1.59,
+            "discount_amount_ttc": 0.8,
+            "line_total_ttc_after_discount": 0.79,
+            "is_voided": false,
+            "normalized_unit_price_ttc": 6.5833,
+            "line_no": "1",
+            "canonical_name": "Chips 120 g",
+            "category": "Épicerie",
+            "tier": "NATIONAL",
+            "norm_qty": 0.12,
+            "unit": "kg",
+            "gross_amount": 1.59,
+            "discount_amount": 0.8,
+            "net_amount": 0.79,
+            "loyalty_amount": 0
+          },
+          {
+            "line_number": 2,
+            "raw_label": "CHIPS",
+            "canonical_id": "CHIPS",
+            "qty": 1,
+            "weight_or_volume": 0.12,
+            "unit_measure": "kg",
+            "unit_price_ttc_before_discount": 1.59,
+            "discount_amount_ttc": 0,
+            "line_total_ttc_after_discount": 1.59,
+            "is_voided": false,
+            "normalized_unit_price_ttc": 13.25,
+            "line_no": "2",
+            "canonical_name": "Chips 120 g",
+            "category": "Épicerie",
+            "tier": "NATIONAL",
+            "norm_qty": 0.12,
+            "unit": "kg",
+            "gross_amount": 1.59,
+            "discount_amount": 0,
+            "net_amount": 1.59,
+            "loyalty_amount": 0
+          },
+          {
+            "line_number": 3,
+            "raw_label": "FRUIT ANNULÉ",
+            "canonical_id": "FRUIT",
+            "qty": 1,
+            "weight_or_volume": 1,
+            "unit_measure": "u",
+            "unit_price_ttc_before_discount": 3.49,
+            "discount_amount_ttc": 3.49,
+            "line_total_ttc_after_discount": 0,
+            "is_voided": true,
+            "normalized_unit_price_ttc": 0,
+            "line_no": "3",
+            "canonical_name": "Fruit à la pièce",
+            "category": "Fruits",
+            "tier": "UNBRANDED",
+            "norm_qty": 1,
+            "unit": "unit",
+            "gross_amount": 3.49,
+            "discount_amount": 3.49,
+            "net_amount": 0,
+            "loyalty_amount": 0
+          }
+        ],
+        "store_brand": "Magasin B",
+        "store_city": "",
+        "gross_total": 6.67,
+        "discount_total": 4.29,
+        "net_paid": 2.38,
+        "loyalty_cashback": 0
+      }
+    ]
+  },
+  "issues": [
+    {
+      "level": "info",
+      "code": "VOIDED_INCLUDED"
+    }
+  ],
+  "choices": {
+    "store": [
+      "Magasin A",
+      "Magasin B"
+    ],
+    "month": [
+      "2026-08",
+      "2027-01"
+    ],
+    "category": [
+      "Crémerie",
+      "Épicerie",
+      "Fruits"
+    ],
+    "tier": [
+      "NATIONAL",
+      "UNBRANDED"
+    ]
+  },
+  "scopes": [
+    {
+      "filters": {
+        "store": "ALL",
+        "month": "ALL",
+        "category": "ALL",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "1",
+          "enseigne": "Magasin A",
+          "ville": "Ville A",
+          "date": "2026-08-12",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 36.6,
+          "total_discounts_ttc": 9.15,
+          "total_ttc_paid": 27.45,
+          "total_loyalty_cashback_ttc": 1,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "store_brand": "Magasin A",
+          "store_city": "Ville A",
+          "gross_total": 36.6,
+          "discount_total": 9.15,
+          "net_paid": 27.45,
+          "loyalty_cashback": 1,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "filtered_gross": 36.6,
+          "filtered_discount": 9.15,
+          "filtered_net": 27.45,
+          "filtered_cashback": 1
+        },
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 6.67,
+          "filtered_discount": 4.29,
+          "filtered_net": 2.38,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "LAIT PACK",
+          "canonical_id": "MILK",
+          "qty": 4,
+          "weight_or_volume": 32,
+          "unit_measure": "L",
+          "unit_price_ttc_before_discount": 9.15,
+          "discount_amount_ttc": 9.15,
+          "line_total_ttc_after_discount": 27.45,
+          "loyalty_cashback_amount_ttc": 1,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 0.8578,
+          "line_no": "1",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "norm_qty": 32,
+          "unit": "L",
+          "gross_amount": 36.6,
+          "discount_amount": 9.15,
+          "net_amount": 27.45,
+          "loyalty_amount": 1,
+          "ticket_id": "1",
+          "date": "2026-08-12",
+          "store_brand": "Magasin A",
+          "store_city": "Ville A"
+        },
+        {
+          "line_number": 1,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0.8,
+          "line_total_ttc_after_discount": 0.79,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 6.5833,
+          "line_no": "1",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0.8,
+          "net_amount": 0.79,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        },
+        {
+          "line_number": 2,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0,
+          "line_total_ttc_after_discount": 1.59,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 13.25,
+          "line_no": "2",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0,
+          "net_amount": 1.59,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        }
+      ],
+      "metrics": {
+        "totalTickets": 2,
+        "totalGross": 43.27,
+        "totalDiscount": 13.44,
+        "totalNet": 29.83,
+        "totalCashback": 1,
+        "realNetCost": 28.83,
+        "totalSaved": 14.44,
+        "discountRate": 31.060781141668585,
+        "avgGross": 21.635,
+        "avgNet": 14.915
+      },
+      "stores": [
+        {
+          "store": "Magasin A",
+          "tickets": 1,
+          "lines": 1,
+          "gross": 36.6,
+          "discount": 9.15,
+          "net": 27.45,
+          "cashback": 1
+        },
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 2,
+          "gross": 6.67,
+          "discount": 4.29,
+          "net": 2.38,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "Magasin A",
+        "month": "ALL",
+        "category": "ALL",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "1",
+          "enseigne": "Magasin A",
+          "ville": "Ville A",
+          "date": "2026-08-12",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 36.6,
+          "total_discounts_ttc": 9.15,
+          "total_ttc_paid": 27.45,
+          "total_loyalty_cashback_ttc": 1,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "store_brand": "Magasin A",
+          "store_city": "Ville A",
+          "gross_total": 36.6,
+          "discount_total": 9.15,
+          "net_paid": 27.45,
+          "loyalty_cashback": 1,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "filtered_gross": 36.6,
+          "filtered_discount": 9.15,
+          "filtered_net": 27.45,
+          "filtered_cashback": 1
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "LAIT PACK",
+          "canonical_id": "MILK",
+          "qty": 4,
+          "weight_or_volume": 32,
+          "unit_measure": "L",
+          "unit_price_ttc_before_discount": 9.15,
+          "discount_amount_ttc": 9.15,
+          "line_total_ttc_after_discount": 27.45,
+          "loyalty_cashback_amount_ttc": 1,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 0.8578,
+          "line_no": "1",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "norm_qty": 32,
+          "unit": "L",
+          "gross_amount": 36.6,
+          "discount_amount": 9.15,
+          "net_amount": 27.45,
+          "loyalty_amount": 1,
+          "ticket_id": "1",
+          "date": "2026-08-12",
+          "store_brand": "Magasin A",
+          "store_city": "Ville A"
+        }
+      ],
+      "metrics": {
+        "totalTickets": 1,
+        "totalGross": 36.6,
+        "totalDiscount": 9.15,
+        "totalNet": 27.45,
+        "totalCashback": 1,
+        "realNetCost": 26.45,
+        "totalSaved": 10.15,
+        "discountRate": 25,
+        "avgGross": 36.6,
+        "avgNet": 27.45
+      },
+      "stores": [
+        {
+          "store": "Magasin A",
+          "tickets": 1,
+          "lines": 1,
+          "gross": 36.6,
+          "discount": 9.15,
+          "net": 27.45,
+          "cashback": 1
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "Magasin B",
+        "month": "ALL",
+        "category": "ALL",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 6.67,
+          "filtered_discount": 4.29,
+          "filtered_net": 2.38,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0.8,
+          "line_total_ttc_after_discount": 0.79,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 6.5833,
+          "line_no": "1",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0.8,
+          "net_amount": 0.79,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        },
+        {
+          "line_number": 2,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0,
+          "line_total_ttc_after_discount": 1.59,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 13.25,
+          "line_no": "2",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0,
+          "net_amount": 1.59,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        }
+      ],
+      "metrics": {
+        "totalTickets": 1,
+        "totalGross": 6.67,
+        "totalDiscount": 4.29,
+        "totalNet": 2.38,
+        "totalCashback": 0,
+        "realNetCost": 2.38,
+        "totalSaved": 4.29,
+        "discountRate": 64.31784107946027,
+        "avgGross": 6.67,
+        "avgNet": 2.38
+      },
+      "stores": [
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 2,
+          "gross": 6.67,
+          "discount": 4.29,
+          "net": 2.38,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "ALL",
+        "month": "2027-01",
+        "category": "ALL",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 6.67,
+          "filtered_discount": 4.29,
+          "filtered_net": 2.38,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0.8,
+          "line_total_ttc_after_discount": 0.79,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 6.5833,
+          "line_no": "1",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0.8,
+          "net_amount": 0.79,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        },
+        {
+          "line_number": 2,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0,
+          "line_total_ttc_after_discount": 1.59,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 13.25,
+          "line_no": "2",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0,
+          "net_amount": 1.59,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        }
+      ],
+      "metrics": {
+        "totalTickets": 1,
+        "totalGross": 6.67,
+        "totalDiscount": 4.29,
+        "totalNet": 2.38,
+        "totalCashback": 0,
+        "realNetCost": 2.38,
+        "totalSaved": 4.29,
+        "discountRate": 64.31784107946027,
+        "avgGross": 6.67,
+        "avgNet": 2.38
+      },
+      "stores": [
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 2,
+          "gross": 6.67,
+          "discount": 4.29,
+          "net": 2.38,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "ALL",
+        "month": "ALL",
+        "category": "Épicerie",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 3.18,
+          "filtered_discount": 0.8,
+          "filtered_net": 2.38,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0.8,
+          "line_total_ttc_after_discount": 0.79,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 6.5833,
+          "line_no": "1",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0.8,
+          "net_amount": 0.79,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        },
+        {
+          "line_number": 2,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0,
+          "line_total_ttc_after_discount": 1.59,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 13.25,
+          "line_no": "2",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0,
+          "net_amount": 1.59,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        }
+      ],
+      "metrics": {
+        "totalTickets": 1,
+        "totalGross": 3.18,
+        "totalDiscount": 0.8,
+        "totalNet": 2.38,
+        "totalCashback": 0,
+        "realNetCost": 2.38,
+        "totalSaved": 0.8,
+        "discountRate": 25.157232704402517,
+        "avgGross": 3.18,
+        "avgNet": 2.38
+      },
+      "stores": [
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 2,
+          "gross": 3.18,
+          "discount": 0.8,
+          "net": 2.38,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "ALL",
+        "month": "ALL",
+        "category": "Fruits",
+        "tier": "ALL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 0,
+          "filtered_discount": 0,
+          "filtered_net": 0,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [],
+      "metrics": {
+        "totalTickets": 1,
+        "totalGross": 0,
+        "totalDiscount": 0,
+        "totalNet": 0,
+        "totalCashback": 0,
+        "realNetCost": 0,
+        "totalSaved": 0,
+        "discountRate": 0,
+        "avgGross": 0,
+        "avgNet": 0
+      },
+      "stores": [
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 0,
+          "gross": 0,
+          "discount": 0,
+          "net": 0,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "ALL",
+        "month": "ALL",
+        "category": "ALL",
+        "tier": "NATIONAL"
+      },
+      "tickets": [
+        {
+          "ticket_id": "1",
+          "enseigne": "Magasin A",
+          "ville": "Ville A",
+          "date": "2026-08-12",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 36.6,
+          "total_discounts_ttc": 9.15,
+          "total_ttc_paid": 27.45,
+          "total_loyalty_cashback_ttc": 1,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "store_brand": "Magasin A",
+          "store_city": "Ville A",
+          "gross_total": 36.6,
+          "discount_total": 9.15,
+          "net_paid": 27.45,
+          "loyalty_cashback": 1,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "LAIT PACK",
+              "canonical_id": "MILK",
+              "qty": 4,
+              "weight_or_volume": 32,
+              "unit_measure": "L",
+              "unit_price_ttc_before_discount": 9.15,
+              "discount_amount_ttc": 9.15,
+              "line_total_ttc_after_discount": 27.45,
+              "loyalty_cashback_amount_ttc": 1,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 0.8578,
+              "line_no": "1",
+              "canonical_name": "Lait 8 × 1 L",
+              "category": "Crémerie",
+              "tier": "NATIONAL",
+              "norm_qty": 32,
+              "unit": "L",
+              "gross_amount": 36.6,
+              "discount_amount": 9.15,
+              "net_amount": 27.45,
+              "loyalty_amount": 1
+            }
+          ],
+          "filtered_gross": 36.6,
+          "filtered_discount": 9.15,
+          "filtered_net": 27.45,
+          "filtered_cashback": 1
+        },
+        {
+          "ticket_id": "2",
+          "enseigne": "Magasin B",
+          "date": "2027-01-03",
+          "status": "VALIDATED",
+          "total_ttc_before_discounts": 6.67,
+          "total_discounts_ttc": 4.29,
+          "total_ttc_paid": 2.38,
+          "items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 3,
+              "raw_label": "FRUIT ANNULÉ",
+              "canonical_id": "FRUIT",
+              "qty": 1,
+              "weight_or_volume": 1,
+              "unit_measure": "u",
+              "unit_price_ttc_before_discount": 3.49,
+              "discount_amount_ttc": 3.49,
+              "line_total_ttc_after_discount": 0,
+              "is_voided": true,
+              "normalized_unit_price_ttc": 0,
+              "line_no": "3",
+              "canonical_name": "Fruit à la pièce",
+              "category": "Fruits",
+              "tier": "UNBRANDED",
+              "norm_qty": 1,
+              "unit": "unit",
+              "gross_amount": 3.49,
+              "discount_amount": 3.49,
+              "net_amount": 0,
+              "loyalty_amount": 0
+            }
+          ],
+          "store_brand": "Magasin B",
+          "store_city": "",
+          "gross_total": 6.67,
+          "discount_total": 4.29,
+          "net_paid": 2.38,
+          "loyalty_cashback": 0,
+          "filtered_items": [
+            {
+              "line_number": 1,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0.8,
+              "line_total_ttc_after_discount": 0.79,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 6.5833,
+              "line_no": "1",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0.8,
+              "net_amount": 0.79,
+              "loyalty_amount": 0
+            },
+            {
+              "line_number": 2,
+              "raw_label": "CHIPS",
+              "canonical_id": "CHIPS",
+              "qty": 1,
+              "weight_or_volume": 0.12,
+              "unit_measure": "kg",
+              "unit_price_ttc_before_discount": 1.59,
+              "discount_amount_ttc": 0,
+              "line_total_ttc_after_discount": 1.59,
+              "is_voided": false,
+              "normalized_unit_price_ttc": 13.25,
+              "line_no": "2",
+              "canonical_name": "Chips 120 g",
+              "category": "Épicerie",
+              "tier": "NATIONAL",
+              "norm_qty": 0.12,
+              "unit": "kg",
+              "gross_amount": 1.59,
+              "discount_amount": 0,
+              "net_amount": 1.59,
+              "loyalty_amount": 0
+            }
+          ],
+          "filtered_gross": 3.18,
+          "filtered_discount": 0.8,
+          "filtered_net": 2.38,
+          "filtered_cashback": 0
+        }
+      ],
+      "items": [
+        {
+          "line_number": 1,
+          "raw_label": "LAIT PACK",
+          "canonical_id": "MILK",
+          "qty": 4,
+          "weight_or_volume": 32,
+          "unit_measure": "L",
+          "unit_price_ttc_before_discount": 9.15,
+          "discount_amount_ttc": 9.15,
+          "line_total_ttc_after_discount": 27.45,
+          "loyalty_cashback_amount_ttc": 1,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 0.8578,
+          "line_no": "1",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "norm_qty": 32,
+          "unit": "L",
+          "gross_amount": 36.6,
+          "discount_amount": 9.15,
+          "net_amount": 27.45,
+          "loyalty_amount": 1,
+          "ticket_id": "1",
+          "date": "2026-08-12",
+          "store_brand": "Magasin A",
+          "store_city": "Ville A"
+        },
+        {
+          "line_number": 1,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0.8,
+          "line_total_ttc_after_discount": 0.79,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 6.5833,
+          "line_no": "1",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0.8,
+          "net_amount": 0.79,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        },
+        {
+          "line_number": 2,
+          "raw_label": "CHIPS",
+          "canonical_id": "CHIPS",
+          "qty": 1,
+          "weight_or_volume": 0.12,
+          "unit_measure": "kg",
+          "unit_price_ttc_before_discount": 1.59,
+          "discount_amount_ttc": 0,
+          "line_total_ttc_after_discount": 1.59,
+          "is_voided": false,
+          "normalized_unit_price_ttc": 13.25,
+          "line_no": "2",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "norm_qty": 0.12,
+          "unit": "kg",
+          "gross_amount": 1.59,
+          "discount_amount": 0,
+          "net_amount": 1.59,
+          "loyalty_amount": 0,
+          "ticket_id": "2",
+          "date": "2027-01-03",
+          "store_brand": "Magasin B",
+          "store_city": ""
+        }
+      ],
+      "metrics": {
+        "totalTickets": 2,
+        "totalGross": 39.78,
+        "totalDiscount": 9.95,
+        "totalNet": 29.83,
+        "totalCashback": 1,
+        "realNetCost": 28.83,
+        "totalSaved": 10.95,
+        "discountRate": 25.01256913021619,
+        "avgGross": 19.89,
+        "avgNet": 14.915
+      },
+      "stores": [
+        {
+          "store": "Magasin A",
+          "tickets": 1,
+          "lines": 1,
+          "gross": 36.6,
+          "discount": 9.15,
+          "net": 27.45,
+          "cashback": 1
+        },
+        {
+          "store": "Magasin B",
+          "tickets": 1,
+          "lines": 2,
+          "gross": 3.18,
+          "discount": 0.8,
+          "net": 2.38,
+          "cashback": 0
+        }
+      ]
+    },
+    {
+      "filters": {
+        "store": "missing",
+        "month": "ALL",
+        "category": "ALL",
+        "tier": "ALL"
+      },
+      "tickets": [],
+      "items": [],
+      "metrics": {
+        "totalTickets": 0,
+        "totalGross": 0,
+        "totalDiscount": 0,
+        "totalNet": 0,
+        "totalCashback": 0,
+        "realNetCost": 0,
+        "totalSaved": 0,
+        "discountRate": 0,
+        "avgGross": 0,
+        "avgNet": 0
+      },
+      "stores": []
+    }
+  ],
+  "comparisons": [
+    {
+      "options": {
+        "mode": "net",
+        "unit": "ALL",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        },
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 0.858
+            }
+          ],
+          "minPrice": 0.858,
+          "maxPrice": 0.858,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "ALL",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "unit",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "unit",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "u",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "u",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "kg",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "kg",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "L",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 0.858
+            }
+          ],
+          "minPrice": 0.858,
+          "maxPrice": 0.858,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "net",
+        "unit": "L",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "ALL",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 13.25,
+          "maxPrice": 13.25,
+          "spreadPct": 0,
+          "distinctStores": 1
+        },
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 1.144
+            }
+          ],
+          "minPrice": 1.144,
+          "maxPrice": 1.144,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "ALL",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 13.25,
+          "maxPrice": 13.25,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "unit",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "unit",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "u",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "u",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "kg",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 13.25,
+          "maxPrice": 13.25,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "kg",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 13.25,
+          "maxPrice": 13.25,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "L",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 1.144
+            }
+          ],
+          "minPrice": 1.144,
+          "maxPrice": 1.144,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "gross",
+        "unit": "L",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "ALL",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        },
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 0.827
+            }
+          ],
+          "minPrice": 0.827,
+          "maxPrice": 0.827,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "ALL",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "unit",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "unit",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "u",
+        "onlyMulti": false
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "u",
+        "onlyMulti": true
+      },
+      "products": []
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "kg",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "kg",
+        "onlyMulti": true
+      },
+      "products": [
+        {
+          "canonical_id": "CHIPS",
+          "group_id": "CHIPS",
+          "canonical_name": "Chips 120 g",
+          "category": "Épicerie",
+          "tier": "NATIONAL",
+          "unit": "kg",
+          "observations": [
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 6.583
+            },
+            {
+              "ticket_id": "2",
+              "date": "2027-01-03",
+              "store_brand": "Magasin B",
+              "store_city": "",
+              "raw_label": "CHIPS",
+              "unit_price": 13.25
+            }
+          ],
+          "minPrice": 6.583,
+          "maxPrice": 13.25,
+          "spreadPct": 101.27601397539114,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "L",
+        "onlyMulti": false
+      },
+      "products": [
+        {
+          "canonical_id": "MILK",
+          "group_id": "LAIT",
+          "canonical_name": "Lait 8 × 1 L",
+          "category": "Crémerie",
+          "tier": "NATIONAL",
+          "unit": "L",
+          "observations": [
+            {
+              "ticket_id": "1",
+              "date": "2026-08-12",
+              "store_brand": "Magasin A",
+              "store_city": "Ville A",
+              "raw_label": "LAIT PACK",
+              "unit_price": 0.827
+            }
+          ],
+          "minPrice": 0.827,
+          "maxPrice": 0.827,
+          "spreadPct": 0,
+          "distinctStores": 1
+        }
+      ]
+    },
+    {
+      "options": {
+        "mode": "effective",
+        "unit": "L",
+        "onlyMulti": true
+      },
+      "products": []
+    }
+  ]
+}
