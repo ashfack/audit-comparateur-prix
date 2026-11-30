@@ -191,12 +191,24 @@ def test_scanner_preselects_alias_and_prefills_quantities(raw, monkeypatch):
     at.radio(key="scan_source").set_value("file").run()
     at.button(key="scan_analyze").click().run()
     assert not at.exception
+    assert at.text_input(key="scan_receipt_id").value == "3"
+    at.text_input(key="scan_receipt_id").set_value("42").run()
     assert at.text_input(key="scan_store").value == "Magasin A"
     assert at.text_input(key="scan_city").value == "Ville A"
     at.text_input(key="scan_city").set_value("Ville corrigée").run()
     at.selectbox(key="language").select("en").run()
     assert at.text_input(key="scan_city").value == "Ville corrigée"
+    assert at.text_input(key="scan_receipt_id").value == "42"
     assert at.selectbox(key="scan_product_0").value == "MILK"
     row = at.session_state["scan_last_rows"][0]
     assert (row["quantity"], row["total_quantity"], row["unit"], row["gross_amount"]) == (2, 16, "L", 4)
     assert row["discount_amount"] is None or row["discount_amount"] != row["discount_amount"]
+
+
+def test_next_receipt_id_handles_empty_and_gaps(raw):
+    from grocery_audit.views.scanner import next_receipt_id
+
+    data, _ = normalize_master(raw)
+    assert next_receipt_id(()) == 1
+    assert next_receipt_id(data.receipts) == 3
+    assert next_receipt_id(data.receipts[1:]) == 1

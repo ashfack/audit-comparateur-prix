@@ -22,6 +22,15 @@ from grocery_audit.scan import (
 logger = logging.getLogger(__name__)
 
 
+def next_receipt_id(receipts):
+    """Premier identifiant entier positif non utilisé dans le master chargé."""
+    used = {int(receipt.receipt_id) for receipt in receipts if receipt.receipt_id.isdecimal()}
+    candidate = 1
+    while candidate in used:
+        candidate += 1
+    return candidate
+
+
 def scanner_view(data):
     st.caption(t("scan.prototype_note"))
     try:
@@ -129,7 +138,9 @@ def scanner_view(data):
     date_text = st.text_input(
         t("scan.date"), value=draft.date or "", key="scan_date", placeholder="AAAA-MM-JJ"
     )
-    receipt_id = st.text_input(t("scan.receipt_id"), key="scan_receipt_id")
+    receipt_id = st.text_input(
+        t("scan.receipt_id"), value=str(next_receipt_id(data.receipts)), key="scan_receipt_id"
+    )
     gross = st.text_input(
         t("scan.gross"), value=str(draft.gross) if draft.gross is not None else "", key="scan_gross"
     )
