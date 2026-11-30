@@ -214,10 +214,16 @@ def normalize_master(payload):
             for key, field in AMOUNTS.items()
         }
 
-        if any(abs(cents(declared[key]) - cents(getattr(active_totals, key))) > 1 for key in AMOUNTS):
-            all_totals = line_totals(items)
-            if any(abs(cents(declared[key]) - cents(getattr(all_totals, key))) > 1 for key in AMOUNTS):
-                add_issue(issues, "TICKET_AMOUNT_MISMATCH", "warnings.receipt_total_mismatch", path=path)
+        def reconciles(totals):
+            for key in AMOUNTS:
+                difference = cents(declared[key]) - cents(getattr(totals, key))
+                # Une fidélité non attribuée aux articles peut être accordée sur le ticket entier.
+                if (key == "cashback" and difference < -1) or (key != "cashback" and abs(difference) > 1):
+                    return False
+            return True
+
+        if not reconciles(active_totals) and not reconciles(line_totals(items)):
+            add_issue(issues, "TICKET_AMOUNT_MISMATCH", "warnings.receipt_total_mismatch", path=path)
         tickets.append(
             {
                 **ticket,

@@ -13,6 +13,8 @@ from unicodedata import normalize
 
 from PIL import Image, ImageOps
 
+from grocery_audit.receipt_strategies import select_strategy
+
 
 @dataclass(frozen=True)
 class TextLine:
@@ -289,8 +291,9 @@ def reconcile_financials(lines, discounts, coupons, gross, total, discount, loya
     # Zéro est une proposition explicite si aucun avantage acquis n'a été détecté.
     if loyalty is None:
         loyalty = 0.0
-    if loyalty == 0:
-        combined = [replace(line, loyalty_amount=0.0) for line in combined]
+    combined = [
+        replace(line, loyalty_amount=0.0) if line.loyalty_amount is None else line for line in combined
+    ]
     return combined, gross, discount, loyalty
 
 
@@ -310,6 +313,15 @@ def parse_ocr(lines, products, aliases, observed_aliases=None):
         " ".join(block.text.strip() for block in sorted(group[2], key=lambda block: block.left))
         for group in groups
     ]
+    source_text = "\n".join(texts)
+    strategy = select_strategy(texts)
+    return replace(
+        parse_standard_receipt(strategy.prepare(texts), products, aliases, observed_aliases), text=source_text
+    )
+
+
+def parse_standard_receipt(texts, products, aliases, observed_aliases=None):
+    """Interprétation commune des lignes après préparation par la stratégie retenue."""
     date, total, found = None, None, []
     gross, discount, loyalty = None, None, None
     total_priority = 0

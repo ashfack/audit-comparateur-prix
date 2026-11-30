@@ -187,5 +187,5 @@
   "scan.ocr_memory": "Mémoire insuffisante pour lire ce document.",
   "scan.new_product_suggestion": "Suggestion à compléter : vérifie le nom, l’identifiant, la gamme et le conditionnement.",
   "scan.prefill_note": "Les valeurs préremplies sont des propositions : une quantité de 1 peut être déduite du catalogue. Si tu changes de produit, vérifie aussi les quantités et l’unité.",
-  "scan.financial_prefill_note": "Les montants sont des propositions : la fidélité est supposée nulle si aucun avantage acquis n’a été repéré. Si seul un total de fidélité est trouvé, sa répartition par produit reste à compléter."
+  "scan.financial_prefill_note": "Les montants sont des propositions : la fidélité des lignes est mise à zéro si aucun avantage ne leur est attribué. Un avantage global reste indiqué sur le ticket."
 }

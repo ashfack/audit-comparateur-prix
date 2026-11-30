@@ -241,7 +241,7 @@ def test_discount_details_reconcile_and_fidelity_total_is_not_allocated(raw):
     )
     assert (draft.gross, draft.discount, draft.total, draft.loyalty) == (5, 1, 4, 3)
     assert [line.discount_amount for line in draft.lines] == [1, 0]
-    assert all(line.loyalty_amount is None for line in draft.lines)
+    assert all(line.loyalty_amount == 0 for line in draft.lines)
 
 
 def test_unreconciled_receipt_does_not_assign_unexplained_discount_or_zero(raw):
@@ -310,3 +310,33 @@ def test_store_and_city_ambiguities_are_not_silently_chosen():
     ]
     assert suggest_store("SHOP ONE\nST MARTIN", records) == ("Shop One", "")
     assert suggest_store("SHOP ONE\nST MARTIN DU NORD", records) == ("Shop One", "SAINT-MARTIN-DU-NORD")
+
+
+def test_scale_strategy_interprets_two_line_articles(raw):
+    from grocery_audit.receipt_strategies import select_strategy
+
+    data, _ = normalize_master(raw)
+    values = ["Article kg €/kg", "FRUIT", "12345 2,500 2,00 5,00", "Total: 1 5,00"]
+    assert select_strategy(values).name == "scale"
+    draft = parse_ocr(
+        [TextLine(value, 1, i * 20, 0) for i, value in enumerate(values)], data.products, data.product_aliases
+    )
+    assert len(draft.lines) == 1
+    line = draft.lines[0]
+    assert (line.raw_label, line.quantity, line.total_quantity, line.unit, line.net_amount) == (
+        "FRUIT",
+        2.5,
+        2.5,
+        "kg",
+        5,
+    )
+    assert draft.total == 5
+    assert "12345 2,500 2,00 5,00" in draft.text
+
+
+def test_scale_strategy_rejects_mismatched_amount_and_other_formats():
+    from grocery_audit.receipt_strategies import select_strategy
+
+    assert select_strategy(["Article kg €/kg", "FRUIT", "12345 2,500 2,00 50,00"]).name == "standard"
+    assert select_strategy(["FRUIT 2,500kg 2,00€/kg 5,00"]).name == "standard"
+    assert select_strategy(["NUMERO 12345", "2,500 2,00 5,00"]).name == "standard"

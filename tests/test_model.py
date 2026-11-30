@@ -131,3 +131,18 @@ def test_unit_price_keeps_javascript_binary_rounding(raw, value, expected):
     _, items, _ = select_data(data, DEFAULT_FILTERS)
     item = replace(items[0], line=replace(items[0].line, net_price_per_unit=value))
     assert compare_prices(data, [item])[0].min_price == expected
+
+
+def test_receipt_loyalty_can_include_global_reward(raw):
+    receipt = raw["receipts"][0]
+    receipt["loyalty_amount"] = 4
+    data, issues = normalize_master(raw)
+    assert data.receipts[0].loyalty_amount == 4
+    assert data.receipts[0].items[0].loyalty_amount == 1
+    assert not any(issue["code"] == "TICKET_AMOUNT_MISMATCH" for issue in issues)
+
+
+def test_receipt_loyalty_cannot_be_less_than_attributed_line_reward(raw):
+    raw["receipts"][0]["loyalty_amount"] = 0
+    _, issues = normalize_master(raw)
+    assert any(issue["code"] == "TICKET_AMOUNT_MISMATCH" for issue in issues)

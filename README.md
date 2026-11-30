@@ -198,6 +198,8 @@ Node.js pour lancer ou tester la version Streamlit.
 
 L’onglet « Scanner un ticket » extrait directement le texte des pages PDF qui en contiennent ; les photos et pages sans texte sont lues localement avec PaddleOCR. Il propose ensuite un brouillon à vérifier et corriger. Il accepte une photo prise par caméra ou un fichier JPEG, PNG ou PDF (10 Mo et 5 pages maximum). La reconnaissance est approximative : vérifiez les lignes, montants, quantités et produits avant toute utilisation. Une correspondance non ambiguë avec le catalogue, les alias ou les libellés de tickets existants est présélectionnée. Les quantités et montants détectés sont des propositions : la quantité totale peut être calculée avec le facteur du produit. Les remises ambiguës restent à compléter. Le brouillon est affiché dans l’application ; il n’est pas écrit dans le master ou sur Drive. Les images et corrections restent en mémoire de session.
 
+Le choix des formats de tickets, les stratégies existantes et la procédure pour en ajouter une sont décrits dans [`docs/scan-strategies.md`](docs/scan-strategies.md).
+
 Pour activer l’onglet, définissez `SCAN_PASSWORD` dans les secrets Streamlit. En local, créez `.streamlit/secrets.toml` (sans le versionner) :
 
 ```toml
