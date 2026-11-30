@@ -31,6 +31,22 @@ Le réglage est lu au démarrage du processus. L’Apps Script doit renvoyer dir
 la base JSON v4 (`4.0_GROCERY_AUDIT`), accessible depuis le serveur qui héberge Streamlit.
 Aucun fichier JSON personnel n’est nécessaire dans le dépôt.
 
+## Langue
+
+Le sélecteur **Français / English** est placé au-dessus des filtres. Il agit
+sur l’interface et les messages produits par l’application, sans relire Drive.
+Le choix et les filtres restent dans la session ; un rechargement complet de
+la page démarre une nouvelle session et revient au français. Les libellés
+issus des tickets et les éventuels messages externes restent dans leur langue
+d’origine. Dates et montants gardent le format français.
+
+Les traductions sont dans `src/grocery_audit/translations/fr.json` et `en.json`.
+Les clés sont en anglais, avec des segments en `snake_case` séparés par un point
+(par exemple `ui.refresh_drive` ou `errors.invalid_number`).
+Chaque clé doit exister dans les deux fichiers avec les mêmes paramètres
+`{...}` ; les tests le vérifient. Les messages des contrôles sont enregistrés
+avec leur modèle et leurs paramètres, puis traduits lors de l’affichage.
+
 ## Les quatre vues
 
 - **Tableau de bord** : six indicateurs, catégories, enseignes, chronologie, gammes et synthèse des enseignes.

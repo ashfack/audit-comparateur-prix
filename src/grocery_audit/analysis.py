@@ -76,11 +76,7 @@ def select_data(data: Master, filters):
             Amounts(*(getattr(ticket, field) for field in AMOUNTS.values())) if whole else line_totals(active)
         )
         tickets.append(SelectedReceipt(ticket, lines, totals))
-    basis = (
-        "Montants déclarés des tickets ; le brut et les déductions peuvent inclure des annulations."
-        if whole
-        else "Montants des lignes actives correspondant aux catégories et gammes sélectionnées."
-    )
+    basis = "basis.receipt" if whole else "basis.lines"
     return tickets, items, basis
 
 

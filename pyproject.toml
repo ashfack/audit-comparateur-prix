@@ -33,4 +33,4 @@ target-version = "py312"
 select = ["E4", "E7", "E9", "F"]
 
 [tool.setuptools.package-data]
-grocery_audit = ["style.css"]
+grocery_audit = ["style.css", "translations/*.json"]

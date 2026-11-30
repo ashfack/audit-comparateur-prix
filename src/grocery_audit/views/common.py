@@ -5,46 +5,48 @@ from datetime import date
 import pandas as pd
 import streamlit as st
 
+from grocery_audit.i18n import t
+
 LABELS = {
-    "receipt_id": "Ticket",
-    "purchase_date": "Date",
-    "store_brand": "Enseigne",
-    "store_city": "Ville",
+    "receipt_id": "labels.receipt",
+    "purchase_date": "labels.date",
+    "store_brand": "labels.store",
+    "store_city": "ui.city",
     "line_number": "#",
-    "raw_label": "Libellé caisse",
-    "canonical_id": "Identifiant produit",
-    "canonical_name": "Produit",
-    "group_id": "Groupe",
-    "category": "Catégorie",
-    "brand_type": "Gamme",
-    "quantity": "Quantité achetée",
-    "total_quantity": "Quantité totale",
-    "unit": "Unité",
-    "line_status": "Statut",
-    "gross_amount": "Brut TTC",
-    "discount_amount": "Remise",
-    "net_amount": "Net payé",
-    "loyalty_amount": "Fidélité acquise",
-    "net_price_per_unit": "Prix unitaire net",
-    "minPrice": "Prix minimum",
-    "maxPrice": "Prix maximum",
-    "spreadPct": "Écart (%)",
-    "count": "Relevés",
-    "distinctStores": "Enseignes",
-    "unit_price": "Prix unitaire",
-    "store": "Enseigne",
-    "tickets": "Tickets",
-    "lines": "Articles",
-    "gross": "Brut TTC",
-    "discount": "Déductions",
-    "net": "Net payé",
-    "cashback": "Fidélité acquise",
-    "real": "Net après fidélité",
-    "brand": "Marque",
-    "quantity_per_item": "Quantité par article",
-    "raw_aliases": "Alias de caisse",
-    "reason": "Motif",
-    "description": "Description",
+    "raw_label": "ui.receipt_label",
+    "canonical_id": "ui.product_id",
+    "canonical_name": "ui.product",
+    "group_id": "ui.group",
+    "category": "labels.category",
+    "brand_type": "labels.product_type",
+    "quantity": "ui.quantity_purchased",
+    "total_quantity": "ui.total_quantity",
+    "unit": "labels.unit",
+    "line_status": "ui.status",
+    "gross_amount": "ui.gross_incl_tax",
+    "discount_amount": "ui.discount",
+    "net_amount": "labels.net_paid",
+    "loyalty_amount": "labels.loyalty_earned",
+    "net_price_per_unit": "ui.net_unit_price",
+    "minPrice": "ui.minimum_price",
+    "maxPrice": "ui.maximum_price",
+    "spreadPct": "ui.spread",
+    "count": "ui.observations",
+    "distinctStores": "ui.stores",
+    "unit_price": "ui.unit_price",
+    "store": "labels.store",
+    "tickets": "ui.receipts",
+    "lines": "ui.items",
+    "gross": "ui.gross_incl_tax",
+    "discount": "labels.deductions",
+    "net": "labels.net_paid",
+    "cashback": "labels.loyalty_earned",
+    "real": "ui.net_after_loyalty",
+    "brand": "ui.brand",
+    "quantity_per_item": "ui.quantity_per_item",
+    "raw_aliases": "ui.receipt_aliases",
+    "reason": "ui.reason",
+    "description": "labels.description",
 }
 
 
@@ -87,11 +89,11 @@ def select(label, options, key, formatter=str):
 
 def table(rows, fields, key):
     if not rows:
-        st.info("Aucune donnée dans ce périmètre.")
+        st.info(t("ui.no_data_matches_these_filters"))
         return
     columns = {}
     for field in fields:
-        label = LABELS.get(field, field)
+        label = t(LABELS.get(field, field))
         fmt = COLUMN_FORMATS.get(field)
         columns[field] = st.column_config.NumberColumn(label, format=fmt) if fmt else label
     frame = pd.DataFrame(rows).reindex(columns=fields)

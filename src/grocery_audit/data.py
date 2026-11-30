@@ -7,10 +7,17 @@ from datetime import date
 from grocery_audit.analysis import AMOUNTS, cents, line_totals, money_sum, unit_name
 from grocery_audit.models import Master, Product, ProductAlias, Receipt, TicketLine
 from grocery_audit.config import SCHEMA_VERSION
+from grocery_audit.i18n import translate
 
 
 class DataError(ValueError):
-    """Le message contient le ticket et la ligne lorsque l'erreur leur appartient."""
+    """Erreur lisible en français et traduisible sans relancer le chargement."""
+
+    @classmethod
+    def from_template(cls, template, **params):
+        error = cls(translate(template, "fr", **params))
+        error.template, error.params = template, params
+        return error
 
 
 def first(record, *keys, default=None):
@@ -28,12 +35,12 @@ def text(value):
 def number(value, path, default=None):
     if value is None or value == "":
         if default is None:
-            raise DataError(f"{path} : nombre requis.")
+            raise DataError.from_template("errors.number_required", path=path)
         return default
     if isinstance(value, str) and re.fullmatch(r"-?\d+(?:[.,]\d+)?", value.strip()):
         value = float(value.strip().replace(",", "."))
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
-        raise DataError(f"{path} : nombre invalide.")
+        raise DataError.from_template("errors.invalid_number", path=path)
     return value
 
 
@@ -41,13 +48,13 @@ def entries(value, path):
     if value is None:
         return []
     if not isinstance(value, dict):
-        raise DataError(f"{path} : dictionnaire attendu.")
+        raise DataError.from_template("errors.expected_an_object_keyed_by_id", path=path)
     return value.items()
 
 
 def record(value, path):
     if not isinstance(value, dict):
-        raise DataError(f"{path} : objet attendu.")
+        raise DataError.from_template("errors.expected_an_object", path=path)
     return value
 
 
@@ -56,11 +63,19 @@ def flag(value, path):
         return False
     if value is True or value == "true":
         return True
-    raise DataError(f"{path} : booléen attendu (true ou false).")
+    raise DataError.from_template("errors.expected_a_boolean_true_or_false", path=path)
 
 
-def add_issue(issues, code, message, level="warning"):
-    issues.append(dict(level=level, code=code, message=message))
+def add_issue(issues, code, template, level="warning", **params):
+    issues.append(
+        dict(
+            level=level,
+            code=code,
+            message=translate(template, "fr", **params),
+            template=template,
+            params=params,
+        )
+    )
 
 
 def normalize_item(raw, index, receipt_id, catalog, issues):
@@ -69,10 +84,10 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
     path = f"Ticket {receipt_id}, ligne {line_number}"
     cid = text(item.get("canonical_id")).strip()
     if not cid:
-        raise DataError(f"{path} : canonical_id requis.")
+        raise DataError.from_template("errors.canonical_id_required", path=path)
     product = catalog.get(cid, {})
     if cid not in catalog:
-        add_issue(issues, "MISSING_PRODUCT", f"{path} : produit {cid} absent du catalogue.")
+        add_issue(issues, "MISSING_PRODUCT", "warnings.missing_product", path=path, cid=cid)
     voided = flag(item.get("is_voided"), path + ".is_voided")
     quantity = number(item.get("quantity"), path + ".quantity", 1)
     factor = product.get("quantity_per_item")
@@ -80,7 +95,7 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
     total_quantity = number(item.get("total_quantity"), path + ".quantité totale", fallback)
     unit = unit_name(first(item, "unit", default=product.get("unit")))
     if quantity <= 0 or total_quantity <= 0 or unit not in ("kg", "L", "unit"):
-        raise DataError(f"{path} : quantité strictement positive et unité kg, L ou unit requises.")
+        raise DataError.from_template("errors.positive_quantities_and_kg_l_or_unit_required", path=path)
     discount = number(item.get("discount_amount"), path + ".remise", 0)
     gross_value = item.get("gross_amount")
     if gross_value is None and item.get("gross_price_per_item") is not None:
@@ -88,14 +103,17 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
     gross = number(gross_value, path + ".brut") if gross_value is not None else None
     net_value = item.get("net_amount")
     if net_value is None and gross is None:
-        raise DataError(f"{path} : montant brut ou net requis.")
+        raise DataError.from_template("errors.gross_or_net_amount_required", path=path)
     net = number(net_value, path + ".net") if net_value is not None else money_sum([gross, -discount])
     gross = money_sum([net, discount]) if gross is None else gross
     loyalty = number(item.get("loyalty_amount"), path + ".fidélité", 0)
     price = number(item.get("net_price_per_unit"), path + ".prix normalisé", net / total_quantity)
     if not voided and abs(price - net / total_quantity) > 0.001:
         add_issue(
-            issues, "UNIT_PRICE_MISMATCH", f"{path} : prix normalisé différent du net divisé par la quantité."
+            issues,
+            "UNIT_PRICE_MISMATCH",
+            "warnings.unit_price_mismatch",
+            path=path,
         )
     normalized = {
         **item,
@@ -147,25 +165,28 @@ def normalize_item(raw, index, receipt_id, catalog, issues):
 
 def normalize_master(payload):
     if not isinstance(payload, dict):
-        raise DataError("receipts : tableau requis.")
+        raise DataError.from_template("errors.receipts_array_required")
     if payload.get("schema_version") != SCHEMA_VERSION:
-        raise DataError(f"schema_version : version attendue {SCHEMA_VERSION} (v4 uniquement).")
+        raise DataError.from_template(
+            "errors.schema_version_expected_version_v4_only",
+            SCHEMA_VERSION=SCHEMA_VERSION,
+        )
     if not isinstance(payload.get("receipts"), list):
-        raise DataError("receipts : tableau requis.")
+        raise DataError.from_template("errors.receipts_array_required")
     catalog, issues, tickets, ids = {}, [], [], set()
     raw_catalog = payload.get("products")
     for key, raw in entries(raw_catalog, "products"):
         product = record(raw, f"products.{key}")
         cid = text(first(product, "canonical_id", default=key))
         if not cid.strip() or cid in catalog:
-            raise DataError(f"products.{key} : canonical_id absent ou dupliqué.")
+            raise DataError.from_template("errors.products_canonical_id_missing_or_duplicated", key=key)
         if key != cid:
-            raise DataError(f"products.{key} : clé différente de canonical_id.")
+            raise DataError.from_template("errors.products_key_differs_from_canonical_id", key=key)
         product = dict(product, canonical_id=cid, unit=unit_name(product.get("unit")))
         if product.get("quantity_per_item") is not None:
             factor = number(product["quantity_per_item"], f"products.{cid}.quantity_per_item")
             if factor <= 0:
-                raise DataError(f"products.{cid} : quantité par article strictement positive requise.")
+                raise DataError.from_template("errors.products_quantity_per_item_must_be_positive", cid=cid)
             product["quantity_per_item"] = factor
         catalog[cid] = product
     for index, raw in enumerate(payload["receipts"]):
@@ -173,18 +194,20 @@ def normalize_master(payload):
         tid = text(ticket.get("receipt_id"))
         path = f"Ticket {tid or index + 1}"
         if not tid.strip() or tid in ids:
-            raise DataError(f"{path} : receipt_id absent ou dupliqué.")
+            raise DataError.from_template("errors.receipt_id_missing_or_duplicated", path=path)
         ids.add(tid)
         try:
             if date.fromisoformat(ticket["purchase_date"]).isoformat() != ticket["purchase_date"]:
                 raise ValueError()
         except (KeyError, ValueError, TypeError):
-            raise DataError(f"{path} : date réelle attendue au format AAAA-MM-JJ.") from None
+            raise DataError.from_template(
+                "errors.valid_date_required_in_yyyy_mm_dd_format", path=path
+            ) from None
         if not isinstance(ticket.get("items"), list):
-            raise DataError(f"{path} : items doit être un tableau.")
+            raise DataError.from_template("errors.items_must_be_an_array", path=path)
         items = [normalize_item(item, i, tid, catalog, issues) for i, item in enumerate(ticket["items"])]
         if len({item.line_number for item in items}) != len(items):
-            raise DataError(f"{path} : numéro de ligne dupliqué.")
+            raise DataError.from_template("errors.duplicate_line_number", path=path)
         active_totals = line_totals([item for item in items if not item.is_voided])
         declared = {
             key: number(ticket.get(field), f"{path}.{field}", getattr(active_totals, key))
@@ -194,7 +217,7 @@ def normalize_master(payload):
         if any(abs(cents(declared[key]) - cents(getattr(active_totals, key))) > 1 for key in AMOUNTS):
             all_totals = line_totals(items)
             if any(abs(cents(declared[key]) - cents(getattr(all_totals, key))) > 1 for key in AMOUNTS):
-                add_issue(issues, "TICKET_AMOUNT_MISMATCH", f"{path} : totaux différents des lignes.")
+                add_issue(issues, "TICKET_AMOUNT_MISMATCH", "warnings.receipt_total_mismatch", path=path)
         tickets.append(
             {
                 **ticket,
@@ -210,11 +233,13 @@ def normalize_master(payload):
         alias = record(raw, f"product_aliases.{key}")
         cid = text(first(alias, "canonical_id", default=key)).strip()
         if not cid or cid in aliases:
-            raise DataError(f"product_aliases.{key} : canonical_id absent ou dupliqué.")
+            raise DataError.from_template(
+                "errors.product_aliases_canonical_id_missing_or_duplicated", key=key
+            )
         if key != cid:
-            raise DataError(f"product_aliases.{key} : clé différente de canonical_id.")
+            raise DataError.from_template("errors.product_aliases_key_differs_from_canonical_id", key=key)
         if cid not in catalog:
-            add_issue(issues, "MISSING_PRODUCT", f"Alias {cid} : produit absent du catalogue.")
+            add_issue(issues, "MISSING_PRODUCT", "warnings.alias_missing_product", cid=cid)
         aliases[cid] = dict(alias, canonical_id=cid)
     products = {
         cid: Product(

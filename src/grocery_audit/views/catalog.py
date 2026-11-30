@@ -2,13 +2,15 @@
 
 from dataclasses import asdict, fields
 import streamlit as st
+
+from grocery_audit.i18n import t
 from grocery_audit.analysis import matches
 from grocery_audit.models import Master, ProductAlias
 from grocery_audit.views.common import table
 
 
 def catalog_view(data: Master):
-    search = st.text_input("Rechercher dans le catalogue", key="catalog_search")
+    search = st.text_input(t("ui.search_catalogue"), key="catalog_search")
     products = []
     for cid, product in data.products.items():
         alias = data.product_aliases.get(cid)
@@ -40,7 +42,7 @@ def catalog_view(data: Master):
         ],
         "catalog",
     )
-    with st.expander(f"Règles d’alias : {len(data.product_aliases)}"):
+    with st.expander(t("ui.alias_rules", count=len(data.product_aliases))):
         table(
             [asdict(alias) for alias in data.product_aliases.values()],
             [field.name for field in fields(ProductAlias)],

@@ -28,11 +28,9 @@ def fetch_master(url=None, *, timeout=NETWORK_TIMEOUT):
                 response.raise_for_status()
                 payload = response.json()
         except requests.exceptions.JSONDecodeError as error:
-            raise DataError(
-                "Réponse Drive invalide : JSON attendu. Vérifiez le déploiement Apps Script."
-            ) from error
+            raise DataError.from_template("errors.invalid_drive_response") from error
         except requests.RequestException as error:
-            raise DataError(f"Lecture Drive impossible : {error}") from error
+            raise DataError.from_template("errors.could_not_load_drive_data", error=str(error)) from error
         if isinstance(payload, dict) and payload.get("error"):
             raise DataError(str(payload["error"]))
         return payload
@@ -43,7 +41,7 @@ def fetch_master(url=None, *, timeout=NETWORK_TIMEOUT):
     try:
         raw = future.result(timeout=timeout)
     except FutureTimeout:
-        raise DataError(f"Délai de lecture Drive dépassé ({timeout:g} s). Réessayez.") from None
+        raise DataError.from_template("errors.drive_timeout", timeout=timeout) from None
     finally:
         worker.shutdown(wait=False, cancel_futures=True)
     data, issues = normalize_master(raw)
@@ -54,9 +52,12 @@ def load_session(state, loader=None):
     """Retire les anciennes données AVANT de lancer la nouvelle requête."""
     state.pop("snapshot", None)
     state["source_error"] = None
+    state.pop("source_error_translation", None)
     try:
         state["snapshot"] = (loader or fetch_master)()
         state["loaded_at"] = datetime.now(ZoneInfo("Europe/Paris")).strftime("%d/%m/%Y %H:%M:%S %Z")
     except (DataError, ValueError) as error:
         state["source_error"] = str(error)
+        if isinstance(error, DataError) and hasattr(error, "template"):
+            state["source_error_translation"] = {"template": error.template, "params": error.params}
         state.pop("loaded_at", None)
