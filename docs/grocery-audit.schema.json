@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grocery Audit v3 — profil du fichier source observé",
+  "description": "Profil structurel du fichier complet fourni le 30 novembre 2026. Les champs required sont présents dans tous les objets observés, sans constituer une spécification universelle. Propriétés supplémentaires acceptées. Les références et sommes ne sont pas validées ici. Les variantes acceptées par l’adaptateur ne sont pas toutes décrites.",
+  "x-observation": {
+    "file": "grocery_audit_master_2026-11-29_v3.json",
+    "sha256": "c7da7ed1ccec6821a7a195ddbcc632dab228aedeb730ac5b38332bec5eaddb4f",
+    "analysis_date": "2026-11-30",
+    "scan": "complete-file",
+    "counts": {
+      "root": 1,
+      "summary_stats": 1,
+      "products_catalog": 128,
+      "alias_mappings": 23,
+      "raw_aliases": 44,
+      "tickets_history": 20,
+      "ticket_lines": 143,
+      "active_lines": 142
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version du format source.",
+      "const": "3.3_STRICT_AUDIT_MASTER"
+    },
+    "generated_at": {
+      "type": "string",
+      "description": "Horodatage de génération de la base.",
+      "format": "date-time"
+    },
+    "summary_stats": {
+      "$ref": "#/$defs/SummaryStats"
+    },
+    "products_catalog": {
+      "type": "object",
+      "description": "Dictionnaire de produits indexé par canonical_id ; les identifiants sont des clés dynamiques.",
+      "additionalProperties": {
+        "$ref": "#/$defs/Product"
+      }
+    },
+    "alias_mappings": {
+      "type": "object",
+      "description": "Dictionnaire des règles d’alias ; les clés sont des canonical_id dans le fichier observé.",
+      "additionalProperties": {
+        "$ref": "#/$defs/AliasMapping"
+      }
+    },
+    "tickets_history": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Ticket"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "generated_at",
+    "summary_stats",
+    "products_catalog",
+    "alias_mappings",
+    "tickets_history"
+  ],
+  "additionalProperties": true,
+  "$defs": {
+    "SummaryStats": {
+      "type": "object",
+      "description": "Récapitulatif déclaré à la racine de la base.",
+      "properties": {
+        "total_tickets": {
+          "type": "integer",
+          "description": "Nombre déclaré de tickets."
+        },
+        "validated_tickets": {
+          "type": "integer",
+          "description": "Nombre déclaré de tickets validés."
+        },
+        "total_ttc_before_discounts_eur": {
+          "type": "number",
+          "description": "Somme déclarée des bruts, en euros."
+        },
+        "total_discounts_ttc_eur": {
+          "type": "number",
+          "description": "Somme déclarée des déductions, en euros."
+        },
+        "total_ttc_paid_eur": {
+          "type": "number",
+          "description": "Somme déclarée des nets payés, en euros."
+        },
+        "total_loyalty_cashback_ttc_eur": {
+          "type": "number",
+          "description": "Somme déclarée de la fidélité acquise, en euros."
+        }
+      },
+      "required": [
+        "total_tickets",
+        "validated_tickets",
+        "total_ttc_before_discounts_eur",
+        "total_discounts_ttc_eur",
+        "total_ttc_paid_eur",
+        "total_loyalty_cashback_ttc_eur"
+      ],
+      "additionalProperties": true
+    },
+    "Product": {
+      "type": "object",
+      "description": "Produit canonique du référentiel.",
+      "properties": {
+        "canonical_id": {
+          "type": "string",
+          "description": "Identifiant descriptif en majuscules et underscores, généralement produit/variante, marque éventuelle, conditionnement éventuel et gamme. Identique à la clé du dictionnaire. Convention et exceptions documentées dans data-model.md ; aucune construction stricte imposée ici."
+        },
+        "group_id": {
+          "type": "string",
+          "description": "Famille fonctionnelle de produits ; aucun objet groupe séparé dans la base."
+        },
+        "canonical_name": {
+          "type": "string",
+          "description": "Nom lisible du produit canonique."
+        },
+        "category": {
+          "type": "string",
+          "description": "Catégorie ou rayon du produit."
+        },
+        "tier": {
+          "type": "string",
+          "description": "Gamme du produit. Valeurs observées : NATIONAL, MDD, ARTISANAL, UNBRANDED."
+        },
+        "default_unit": {
+          "type": "string",
+          "description": "Unité de référence du produit. Valeurs observées : kg, L, u."
+        },
+        "unit_volume_or_weight": {
+          "type": "number",
+          "description": "Contenance ou nombre d’unités par quantité achetée ; nombre JSON, entier ou décimal."
+        },
+        "standard_measure": {
+          "type": "string",
+          "description": "Mesure standard ; identique à default_unit dans tous les produits observés."
+        }
+      },
+      "required": [
+        "canonical_id",
+        "group_id",
+        "canonical_name",
+        "category",
+        "tier",
+        "default_unit",
+        "unit_volume_or_weight",
+        "standard_measure"
+      ],
+      "additionalProperties": true
+    },
+    "AliasMapping": {
+      "description": "Les huit champs descriptifs du produit sont répétés dans chaque règle observée, avec le motif et les libellés de caisse.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/Product"
+        },
+        {
+          "type": "object",
+          "description": "Informations propres à une règle d’alias.",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "description": "Motif du regroupement des libellés de caisse."
+            },
+            "raw_aliases": {
+              "type": "array",
+              "description": "Libellés bruts reconnus pour ce produit ; liste de chaînes.",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "reason",
+            "raw_aliases"
+          ],
+          "additionalProperties": true
+        }
+      ]
+    },
+    "Ticket": {
+      "type": "object",
+      "description": "Ticket et ses totaux déclarés.",
+      "properties": {
+        "ticket_id": {
+          "type": "integer",
+          "description": "Identifiant du ticket dans ce fichier ; unique parmi les tickets observés."
+        },
+        "enseigne": {
+          "type": "string",
+          "description": "Enseigne du ticket."
+        },
+        "ville": {
+          "type": "string",
+          "description": "Ville du magasin."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date d’achat au format AAAA-MM-JJ.",
+          "format": "date"
+        },
+        "total_ttc_before_discounts": {
+          "type": "number",
+          "description": "Brut déclaré du ticket, pouvant inclure des lignes annulées."
+        },
+        "total_discounts_ttc": {
+          "type": "number",
+          "description": "Déductions déclarées du ticket, pouvant inclure des annulations."
+        },
+        "total_ttc_paid": {
+          "type": "number",
+          "description": "Net TTC déclaré comme payé."
+        },
+        "status": {
+          "type": "string",
+          "description": "Statut du ticket. Seule la valeur VALIDATED est observée ; ce n’est pas une enum exhaustive."
+        },
+        "items": {
+          "type": "array",
+          "description": "Lignes du ticket, actives ou annulées.",
+          "items": {
+            "$ref": "#/$defs/TicketLine"
+          }
+        }
+      },
+      "required": [
+        "ticket_id",
+        "enseigne",
+        "ville",
+        "date",
+        "total_ttc_before_discounts",
+        "total_discounts_ttc",
+        "total_ttc_paid",
+        "status",
+        "items"
+      ],
+      "additionalProperties": true
+    },
+    "TicketLine": {
+      "type": "object",
+      "description": "Ligne d’achat ou d’annulation.",
+      "properties": {
+        "line_number": {
+          "type": "integer",
+          "description": "Numéro de ligne dans le ticket ; unique à l’intérieur du ticket observé."
+        },
+        "raw_label": {
+          "type": "string",
+          "description": "Libellé brut de caisse."
+        },
+        "canonical_id": {
+          "type": "string",
+          "description": "Référence à products_catalog[canonical_id]."
+        },
+        "qty": {
+          "type": "number",
+          "description": "Quantité achetée exprimée en articles/packs ou en poids selon le produit."
+        },
+        "weight_or_volume": {
+          "type": "number",
+          "description": "Quantité totale normalisée de la ligne dans unit_measure ; pas la taille d’un seul pack."
+        },
+        "unit_measure": {
+          "type": "string",
+          "description": "Unité de la quantité totale. Valeurs observées : kg, L, u."
+        },
+        "unit_price_ttc_before_discount": {
+          "type": "number",
+          "description": "Prix TTC avant remise applicable à la quantité achetée."
+        },
+        "discount_amount_ttc": {
+          "type": "number",
+          "description": "Déduction TTC portée par la ligne ; peut représenter une annulation."
+        },
+        "line_total_ttc_after_discount": {
+          "type": "number",
+          "description": "Montant net TTC de la ligne ; un montant négatif est observé."
+        },
+        "loyalty_cashback_amount_ttc": {
+          "type": "number",
+          "description": "Fidélité acquise sur la ligne, distincte du net payé."
+        },
+        "is_voided": {
+          "type": "boolean",
+          "description": "Indique une ligne annulée."
+        },
+        "normalized_unit_price_ttc": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Prix net par kg, litre ou unité. 142 nombres et un null, sur la ligne annulée ; le lien annulation/null n’est pas imposé comme règle universelle."
+        }
+      },
+      "required": [
+        "line_number",
+        "raw_label",
+        "canonical_id",
+        "qty",
+        "weight_or_volume",
+        "unit_measure",
+        "unit_price_ttc_before_discount",
+        "discount_amount_ttc",
+        "line_total_ttc_after_discount",
+        "loyalty_cashback_amount_ttc",
+        "is_voided",
+        "normalized_unit_price_ttc"
+      ],
+      "additionalProperties": true
+    }
+  }
+}

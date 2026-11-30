@@ -91,6 +91,11 @@ tests/
 pyproject.toml               Package et dépendances
 ```
 
+Le [modèle de données source](docs/data-model.md) décrit les entités, champs
+et relations, avec un schéma JSON de référence.
+Un [JSON de démonstration complet](docs/demo.json) illustre le format avec
+3 tickets fictifs de 3 lignes chacun.
+
 Le contrat détaillé et les exemples d’annulation restent dans
 [`docs/data-contract.md`](docs/data-contract.md). Les tests et le relevé des
 vérifications sont décrits dans [`docs/validation.md`](docs/validation.md).

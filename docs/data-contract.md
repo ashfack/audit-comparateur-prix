@@ -1,5 +1,8 @@
 # Contrat et règles de calcul
 
+La structure du fichier source est décrite dans le [modèle de données](data-model.md).
+Ce document précise son adaptation et les règles de calcul de l’application.
+
 ## Deux versions différentes
 
 - `APP_VERSION` identifie la version de l’application Streamlit.
