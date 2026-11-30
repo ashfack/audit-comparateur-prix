@@ -15,15 +15,15 @@ ruff format --check .
 python -m pytest -q
 ```
 
-Résultat : **39 tests réussis, 0 échec, 0 ignoré, aucune alerte Python**.
+Résultat : **38 tests réussis, 0 échec, 0 ignoré, aucune alerte Python**.
 Le lint et la vérification du format passent. La couverture de lignes n’est pas mesurée.
 
 Les tests vérifient les packs multiples, formats numériques et booléens, données
 invalides, doublons, unités, annulations, rapprochements, promotions, arrondis,
-exports et échecs HTTP/JSON/réseau. Les tests `AppTest` couvrent les quatre onglets,
+échecs HTTP/JSON/réseau. Les tests `AppTest` couvrent les quatre onglets,
 les filtres, leur remise en cohérence, les recherches, les jeux vides et le cycle
 actualisation échouée/nouvelle tentative. Les changements de widgets ne relisent pas
-la source. Un échec retire l’instantané précédent et les téléchargements.
+la source. Un échec retire l’instantané précédent.
 
 ## Structure du package
 
@@ -79,20 +79,27 @@ précédemment obtenue ; les actions de test n’ont donc pas relu le service r�
 Contrôles réussis :
 
 - Totaux réels, absence d’import de fichier et quatre vues natives.
-- Export JSON sémantiquement identique à la réponse source.
 - Filtre à l’unité : **33 produits, 34 relevés**.
 - Pas de relecture HTTP lors d’un changement de filtre ou d’une recherche.
 - Dépliage/repliage des tickets et recherche du catalogue.
 - Affichage aux largeurs 1440 et 390 pixels.
-- Panne HTTP 503 : anciens montants et exports retirés ; nouvelle tentative réussie.
+- Panne HTTP 503 : anciens montants retirés ; nouvelle tentative réussie.
 - Aucune erreur JavaScript relevée dans le navigateur.
 
 Les captures sont locales et exclues de Git.
 
+## Suppression des exports
+
+Les boutons et traitements d’export CSV et JSON source sont retirés, ainsi que le
+test CSV dédié et les assertions d’export des tests d’interface. L’instantané de
+session ne conserve plus de copie brute destinée à l’export ; les métadonnées
+d’Apps Script restent accessibles dans les données normalisées.
+Les contrôles natifs de Streamlit restent disponibles.
+
 ## Taille et limites
 
 L’application passe d’environ **1 718 lignes de sources HTML/CSS/JavaScript** à
-**1 009 lignes de Python**, soit environ **41 % de moins**, avec formatage lisible
+**956 lignes de Python**, soit environ **44 % de moins**, avec formatage lisible
 Ruff (110 colonnes), sans minification. Ce comptage exclut tests, documentation,
 bibliothèques, outil CLI de diagnostic et livrable HTML généré.
 La validation et les règles métier restent explicites ; la réduction se concentre

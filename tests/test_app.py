@@ -1,4 +1,3 @@
-from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -12,7 +11,7 @@ APP = Path(__file__).parents[1] / "app.py"
 
 def snapshot(raw):
     data, issues = normalize_master(raw)
-    return dict(raw=deepcopy(raw), data=data, issues=issues)
+    return dict(data=data, issues=issues)
 
 
 def app(monkeypatch, loader):
@@ -36,7 +35,6 @@ def test_native_views_and_filter_reruns_do_not_refetch(raw, monkeypatch):
     ]
     assert at.metric[3].value == "29,83 €"
     assert not at.get("file_uploader")
-    assert len(at.get("download_button")) == 2
     assert len(frame(at, "minPrice")) == 2
     at.selectbox(key="filter_store").select("Magasin B").run()
     assert not at.exception
@@ -76,7 +74,6 @@ def test_failed_refresh_clears_views_and_retry_recovers(raw, monkeypatch):
     assert not at.exception
     assert at.error[0].value == "Panne simulée"
     assert len(at.metric) == 0
-    assert not at.get("download_button")
     assert "snapshot" not in at.session_state
     next(button for button in at.button if button.label == "Réessayer").click().run()
     assert not at.exception

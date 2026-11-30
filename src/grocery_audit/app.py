@@ -1,12 +1,10 @@
 """Composition de l’application Streamlit et gestion de la session."""
 
-import json
-
 import streamlit as st
 
 from grocery_audit.analysis import select_data
 from grocery_audit.config import APP_VERSION, SCHEMA_VERSION
-from grocery_audit.source import export_csv, load_session
+from grocery_audit.source import load_session
 from grocery_audit.views import catalog_view, comparator_view, dashboard_view, filters_view, tickets_view
 
 
@@ -25,7 +23,7 @@ def main():
         st.stop()
     data = snapshot["data"]
     dates = sorted(ticket["date"] for ticket in data["tickets_history"])
-    source = snapshot["raw"].get("_fetch_log")
+    source = data.get("_fetch_log")
     source = source if isinstance(source, dict) else {}
     period = f"{dates[0]} → {dates[-1]}" if dates else "Aucune date"
     st.success(f"Drive OK · {len(data['tickets_history'])} tickets · {period}")
@@ -42,21 +40,6 @@ def main():
     selected = filters_view(data)
     tickets, items, basis = select_data(data, selected)
     st.caption(basis + " Les lignes annulées sont exclues des graphiques par produit et du comparateur.")
-    exports = st.columns(2)
-    exports[0].download_button(
-        "Exporter CSV (périmètre filtré)",
-        export_csv(items),
-        "audit_tickets.csv",
-        "text/csv",
-        on_click="ignore",
-    )
-    exports[1].download_button(
-        "Exporter le JSON source",
-        json.dumps(snapshot["raw"], ensure_ascii=False, indent=2),
-        "grocery_audit_master.json",
-        "application/json",
-        on_click="ignore",
-    )
     tabs = st.tabs(["Tableau de bord", "Comparateur", "Tickets", "Catalogue et alias"])
     for tab, render, args in zip(
         tabs,

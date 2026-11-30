@@ -21,7 +21,6 @@ def test_http_loading_and_cache_busting(raw, monkeypatch):
     get = MagicMock(return_value=response(json.dumps(raw)))
     monkeypatch.setattr(source.requests, "get", get)
     result = source.fetch_master("https://example.test/exec?existing=1")
-    assert result["raw"] == raw
     assert len(result["data"]["tickets_history"]) == 2
     assert "existing=1&t=" in get.call_args.args[0]
     assert get.call_args.kwargs["timeout"] == 10
@@ -62,7 +61,7 @@ def test_overall_deadline_does_not_wait_for_a_stalled_worker(monkeypatch):
 
 
 def test_failed_refresh_cannot_keep_old_data():
-    state = dict(snapshot={"raw": "ancien"}, loaded_at="hier")
+    state = dict(snapshot={"data": "ancien"}, loaded_at="hier")
 
     def fail():
         assert "snapshot" not in state
@@ -70,7 +69,7 @@ def test_failed_refresh_cannot_keep_old_data():
 
     source.load_session(state, fail)
     assert state == {"source_error": "Panne Drive"}
-    source.load_session(state, lambda: {"raw": "nouveau"})
-    assert state["snapshot"] == {"raw": "nouveau"}
+    source.load_session(state, lambda: {"data": "nouveau"})
+    assert state["snapshot"] == {"data": "nouveau"}
     assert state["source_error"] is None
     assert "loaded_at" in state
