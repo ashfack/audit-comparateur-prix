@@ -65,7 +65,8 @@ def scanner_view(data):
         if content.startswith(b"%PDF-"):
             if "scan_pdf_pages" not in st.session_state:
                 st.session_state["scan_pdf_pages"] = read_document(content)
-            st.image(st.session_state["scan_pdf_pages"], caption=t("scan.image_caption"), width=350)
+            pages = st.session_state["scan_pdf_pages"]
+            st.image(pages, caption=[t("scan.image_caption")] * len(pages), width=350)
         else:
             st.image(content, caption=t("scan.image_caption"), width="content")
     except (ValueError, ImportError, OSError):

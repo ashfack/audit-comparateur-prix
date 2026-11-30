@@ -137,3 +137,26 @@ def test_scanner_password_gate_and_language_change_do_not_reload_master(raw, mon
     at.selectbox(key="language").select("en").run()
     assert not at.exception and at.radio(key="scan_source").value == "file"
     assert loader.call_count == 1
+
+
+def test_scanner_displays_each_page_of_uploaded_pdf(raw, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from grocery_audit.views import scanner
+
+    image = Image.new("RGB", (40, 40), "white")
+    upload = io.BytesIO()
+    image.save(upload, format="PDF", save_all=True, append_images=[image])
+    monkeypatch.setattr(source, "fetch_master", Mock(return_value=snapshot(raw)))
+    monkeypatch.setattr(scanner.st, "file_uploader", lambda *args, **kwargs: upload)
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.run()
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    at.radio(key="scan_source").set_value("file").run()
+    assert not at.exception
+    assert len(at.session_state["scan_pdf_pages"]) == 2
+    assert at.button(key="scan_analyze")
