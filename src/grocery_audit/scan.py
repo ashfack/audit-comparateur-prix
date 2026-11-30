@@ -3,7 +3,7 @@
 import io
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
@@ -28,6 +28,11 @@ class SuggestedLine:
     raw_label: str
     net_amount: float | None
     candidates: tuple[str, ...]
+    selected: str = ""
+    quantity: float | None = None
+    total_quantity: float | None = None
+    unit: str = ""
+    discount_amount: float | None = None
 
 
 @dataclass(frozen=True)
@@ -36,6 +41,8 @@ class Draft:
     total: float | None
     lines: tuple[SuggestedLine, ...]
     text: str
+    gross: float | None = None
+    discount: float | None = None
 
 
 def clean_label(value):
@@ -50,13 +57,90 @@ def product_candidates(label, products, aliases):
         return ()
     scores = []
     for cid, product in products.items():
-        names = [product.canonical_name, cid.replace("_", " ")]
+        names = [product.canonical_name, cid.replace("_", " "), *product.raw_aliases]
         if cid in aliases:
             names.extend(aliases[cid].raw_aliases)
         score = max(SequenceMatcher(None, needle, clean_label(name)).ratio() for name in names)
         if score >= 0.6:
             scores.append((score, cid))
     return tuple(cid for _, cid in sorted(scores, key=lambda x: (-x[0], x[1]))[:5])
+
+
+def split_label(value):
+    """Sépare les indications de caisse et de quantité du libellé produit."""
+    label = re.sub(r"^\s*(?:\d+[.,]\d+%|[A-Z]|\d)\s+\*?", "", value.strip())
+    match = re.search(r"\s+(\d+(?:[.,]\d+)?)\s*(kg|u)\s+\d+[.,]\d+\s*€\s*/\s*(?:kg|u)\s*$", label, re.I)
+    if match:
+        return label[: match.start()].strip(), float(match.group(1).replace(",", ".")), match.group(2).lower()
+    match = re.search(r"\s+(?:(\d+)\s*[xX×]\s*\d+[.,]\d+\s*(?:€|EUR)?|\d+[.,]\d+\s*[xX×]\s*(\d+))\s*$", label)
+    if match:
+        return label[: match.start()].strip(), float(match.group(1) or match.group(2)), "unit"
+    return label.strip(), None, ""
+
+
+def match_product(label, products, aliases, observed_aliases=None):
+    """Sélection automatique uniquement pour une correspondance non ambiguë."""
+    needle = clean_label(label)
+    exact, scored = [], []
+    for cid, product in products.items():
+        names = [product.canonical_name, *product.raw_aliases]
+        if cid in aliases:
+            names.extend(aliases[cid].raw_aliases)
+        cleaned = [clean_label(name) for name in names if name]
+        if needle and needle in cleaned:
+            exact.append(cid)
+        score = max((SequenceMatcher(None, needle, name).ratio() for name in cleaned), default=0)
+        scored.append((score, cid))
+    exact.extend(cid for cid in (observed_aliases or {}).get(needle, ()) if cid in products)
+    exact = list(set(exact))
+    if len(exact) == 1:
+        return exact[0]
+    if exact:
+        return ""
+    scored.sort(reverse=True)
+    if scored and scored[0][0] >= 0.92 and (len(scored) == 1 or scored[0][0] - scored[1][0] >= 0.08):
+        return scored[0][1]
+    return ""
+
+
+def suggested_product(label):
+    """Brouillon descriptif : la gamme et le groupe ne sont pas inventés."""
+    cleaned = label.strip().strip(" *")
+    return cleaned.title(), clean_label(cleaned).replace(" ", "_")
+
+
+def make_suggested_line(label, amount, products, aliases, observed_aliases=None):
+    raw_label, quantity, observed_unit = split_label(label)
+    selected = match_product(raw_label, products, aliases, observed_aliases)
+    product = products.get(selected)
+    if quantity is None and product and (product.unit == "unit" or product.quantity_per_item != 1):
+        quantity, observed_unit = 1.0, "unit"
+    unit = "kg" if observed_unit == "kg" else product.unit if product else ""
+    total_quantity = None
+    if quantity is not None and product and product.quantity_per_item is not None:
+        if observed_unit != "kg" or product.unit == "kg":
+            total_quantity = round(quantity * product.quantity_per_item, 6)
+    elif observed_unit == "kg":
+        total_quantity = quantity
+    return SuggestedLine(
+        raw_label,
+        amount,
+        product_candidates(raw_label, products, aliases),
+        selected,
+        quantity,
+        total_quantity,
+        unit,
+    )
+
+
+def receipt_aliases(receipts):
+    """Libellés déjà associés dans le master ; les collisions restent ambiguës."""
+    result = {}
+    for receipt in receipts:
+        for item in receipt.items:
+            if item.raw_label and item.canonical_id:
+                result.setdefault(clean_label(item.raw_label), set()).add(item.canonical_id)
+    return result
 
 
 def parse_amount(value):
@@ -66,7 +150,11 @@ def parse_amount(value):
         return None
 
 
-def parse_ocr(lines, products, aliases):
+def clean_discount_text(value):
+    return normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+
+
+def parse_ocr(lines, products, aliases, observed_aliases=None):
     # L’OCR sépare fréquemment libellé et prix en blocs distincts.
     # Regrouper les blocs de même hauteur en conservant l’ordre gauche-droite.
     groups = []
@@ -83,12 +171,21 @@ def parse_ocr(lines, products, aliases):
         for group in groups
     ]
     date, total, found = None, None, []
+    gross, discount = None, None
     total_priority = 0
     items_finished = False
     previous = ""
+    line_discounts = []
+    previous_item = False
     price_pattern = re.compile(r"^(.+?)\s+(-?\d+[.,]\d{2})\s*(?:€|EUR)?\s*$", re.I)
     date_pattern = re.compile(r"\b(\d{1,2})[./ -]+(\d{1,2})[./ -]+(\d{2,4})\b")
     for value in texts:
+        discount_line = re.search(
+            r"\bREMISE\s+IMMEDIATE\s+(-?\d+[.,]\d{2})-?\s*(?:€|EUR)?\s*$", clean_discount_text(value), re.I
+        )
+        if discount_line and previous_item and found:
+            line_discounts.append((len(found) - 1, abs(parse_amount(discount_line.group(1)))))
+        previous_item = False
         match = date_pattern.search(value)
         if match and date is None:
             day, month, year = match.groups()
@@ -107,6 +204,12 @@ def parse_ocr(lines, products, aliases):
             label, number = match.groups()
             amount = parse_amount(number)
             upper = clean_label(label)
+            if re.search(r"\bTOTAL AVANT REMISES\b|\bTOTAL \d+ ARTICLES?\b", upper):
+                gross = amount
+            elif re.search(r"\bTOTAL REMISES? (?:IMMEDIATES?|IMMEDIAT)\b", upper):
+                discount = abs(amount)
+            elif re.search(r"^BON IMMEDIAT$", upper) and discount is None:
+                discount = abs(amount)
             priority = 0
             if re.search(r"\b(?:RESTE A PAYER|TOTAL A PAYER|TOTAL PAYE)\b", upper):
                 priority = 3
@@ -130,10 +233,23 @@ def parse_ocr(lines, products, aliases):
                     label = previous + " " + label
                 if not re.fullmatch(r"\s*\d+\s*[xX×].*", label):
                     found.append(
-                        SuggestedLine(label.strip(), amount, product_candidates(label, products, aliases))
+                        make_suggested_line(label.strip(), amount, products, aliases, observed_aliases)
                     )
+                    previous_item = True
         previous = value
-    return Draft(date, total, tuple(found), "\n".join(texts))
+    for index, amount in line_discounts:
+        line = found[index]
+        if (
+            line.net_amount is not None
+            and amount <= line.net_amount
+            and sum(clean_label(other.raw_label) == clean_label(line.raw_label) for other in found) == 1
+        ):
+            found[index] = replace(line, discount_amount=amount)
+    if gross is not None and total is not None and gross >= total:
+        calculated_discount = round(gross - total, 2)
+        if discount is None or abs(discount - calculated_discount) > 0.01:
+            discount = calculated_discount
+    return Draft(date, total, tuple(found), "\n".join(texts), gross, discount)
 
 
 OCR_LOCK = Lock()
@@ -233,7 +349,7 @@ def pdf_text_lines(page, offset):
                 right_edge is not None
                 and left - right_edge > 2.5
                 and not (char in ".," and text[-1:].isdigit())
-                and not (char.isdigit() and text[-1:] in ".,")
+                and not (char.isdigit() and text[-1:] in ".," and text[-2:-1].isdigit())
             ):
                 text += " "
             text += char

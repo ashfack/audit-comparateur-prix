@@ -165,3 +165,57 @@ def test_image_only_pdf_falls_back_to_ocr():
     with patch("grocery_audit.scan.ocr_images", return_value=expected) as ocr:
         assert recognize(buffer.getvalue()) == expected
     assert ocr.call_count == 1
+
+
+def test_exact_alias_and_quantities_are_suggested_without_guessing_discount(raw):
+    from grocery_audit.scan import receipt_aliases
+
+    data, _ = normalize_master(raw)
+    lines = [
+        TextLine("LAIT PACK 2 x 2,00 4,00", 1, 0, 0),
+        TextLine("TOTAL AVANT REMISES 4,00", 1, 20, 0),
+        TextLine("TOTAL A PAYER 3,00", 1, 40, 0),
+    ]
+    draft = parse_ocr(lines, data.products, data.product_aliases, receipt_aliases(data.receipts))
+    line = draft.lines[0]
+    assert (line.raw_label, line.selected, line.quantity, line.total_quantity, line.unit) == (
+        "LAIT PACK",
+        "MILK",
+        2,
+        16,
+        "L",
+    )
+    assert line.net_amount == 4 and draft.gross == 4 and draft.discount == 1 and draft.total == 3
+
+
+def test_ambiguous_alias_is_never_preselected(raw):
+    from dataclasses import replace
+
+    from grocery_audit.scan import match_product
+
+    data, _ = normalize_master(raw)
+    products = dict(data.products)
+    products["ANOTHER"] = replace(products["MILK"], canonical_id="ANOTHER", raw_aliases=("LAIT PACK",))
+    assert match_product("LAIT PACK", products, data.product_aliases) == ""
+
+
+def test_unmatched_suggestion_does_not_invent_brand_or_group():
+    from grocery_audit.scan import suggested_product
+
+    assert suggested_product("POMMES 2KG") == ("Pommes 2Kg", "POMMES_2KG")
+
+
+def test_discount_only_assigned_to_an_unambiguous_single_line(raw):
+    data, _ = normalize_master(raw)
+
+    def draft(values):
+        return parse_ocr(
+            [TextLine(text, 1, index * 20, 0) for index, text in enumerate(values)],
+            data.products,
+            data.product_aliases,
+        )
+
+    single = draft(["LAIT PACK 1 x 4,00 4,00", "Remise immédiate 1,00-"])
+    assert single.lines[0].discount_amount == 1
+    repeated = draft(["LAIT PACK 1 x 4,00 4,00", "Remise immédiate -1,00", "LAIT PACK 1 x 4,00 4,00"])
+    assert all(line.discount_amount is None for line in repeated.lines)

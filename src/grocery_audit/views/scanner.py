@@ -9,7 +9,14 @@ import pandas as pd
 import streamlit as st
 
 from grocery_audit.i18n import t
-from grocery_audit.scan import SuggestedLine, parse_ocr, read_document, recognize
+from grocery_audit.scan import (
+    SuggestedLine,
+    parse_ocr,
+    read_document,
+    receipt_aliases,
+    recognize,
+    suggested_product,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -80,10 +87,20 @@ def scanner_view(data):
                     st.warning(t("scan.no_text"))
                     st.session_state.pop("scan_draft", None)
                 else:
-                    st.session_state["scan_draft"] = parse_ocr(lines, data.products, data.product_aliases)
-                    st.session_state.pop("scan_rows", None)
-                    st.session_state.pop("scan_row_seed", None)
-                    st.session_state.pop("scan_last_rows", None)
+                    for key in list(st.session_state):
+                        if key.startswith("scan_") and key not in (
+                            "scan_unlocked",
+                            "scan_source",
+                            "scan_file",
+                            "scan_camera",
+                            "scan_fingerprint",
+                            "scan_pdf_pages",
+                            "scan_analyze",
+                        ):
+                            del st.session_state[key]
+                    st.session_state["scan_draft"] = parse_ocr(
+                        lines, data.products, data.product_aliases, receipt_aliases(data.receipts)
+                    )
         except ValueError:
             st.session_state.pop("scan_draft", None)
             st.error(t("scan.invalid_document"))
@@ -103,14 +120,21 @@ def scanner_view(data):
     with st.expander(t("scan.detected_text")):
         st.text(draft.text)
     st.warning(t("scan.check_note"))
+    st.caption(t("scan.prefill_note"))
     store = st.text_input(t("scan.store"), key="scan_store")
     city = st.text_input(t("scan.city"), key="scan_city")
     date_text = st.text_input(
         t("scan.date"), value=draft.date or "", key="scan_date", placeholder="AAAA-MM-JJ"
     )
     receipt_id = st.text_input(t("scan.receipt_id"), key="scan_receipt_id")
-    gross = st.text_input(t("scan.gross"), key="scan_gross")
-    discount = st.text_input(t("scan.discount"), key="scan_discount")
+    gross = st.text_input(
+        t("scan.gross"), value=str(draft.gross) if draft.gross is not None else "", key="scan_gross"
+    )
+    discount = st.text_input(
+        t("scan.discount"),
+        value=str(draft.discount) if draft.discount is not None else "",
+        key="scan_discount",
+    )
     total_text = st.text_input(
         t("scan.total"), value=str(draft.total) if draft.total is not None else "", key="scan_total"
     )
@@ -140,9 +164,11 @@ def scanner_view(data):
     for index, line in enumerate(draft.lines):
         st.text(f"{index + 1}. {line.raw_label}")
         options = ["", "__new__", *line.candidates, *(cid for cid in existing if cid not in line.candidates)]
+        default = line.selected or ("__new__" if line.raw_label and not line.candidates else "")
         st.selectbox(
             t("scan.product"),
             options,
+            index=options.index(default),
             format_func=lambda value: (
                 choose_label if not value else new_label if value == "__new__" else existing[value]
             ),
@@ -154,12 +180,16 @@ def scanner_view(data):
                 "include": True,
                 "raw_label": line.raw_label,
                 "detected_amount": line.net_amount,
-                "quantity": None,
-                "total_quantity": None,
-                "unit": "",
-                "gross_amount": None,
-                "discount_amount": None,
-                "net_amount": None,
+                "quantity": line.quantity,
+                "total_quantity": line.total_quantity,
+                "unit": line.unit,
+                "gross_amount": line.net_amount,
+                "discount_amount": line.discount_amount,
+                "net_amount": (
+                    round(line.net_amount - line.discount_amount, 2)
+                    if line.net_amount is not None and line.discount_amount is not None
+                    else None
+                ),
                 "loyalty_amount": None,
                 "is_voided": False,
             }
@@ -210,15 +240,22 @@ def scanner_view(data):
         if choice != "__new__":
             continue
         st.subheader(t("scan.new_product_for", number=index + 1))
-        cid = st.text_input(t("scan.canonical_id"), key=f"scan_new_id_{index}")
-        name = st.text_input(t("scan.product_name"), key=f"scan_new_name_{index}")
-        group = st.text_input(t("scan.group_id"), key=f"scan_new_group_{index}")
-        category = st.text_input(t("scan.category"), key=f"scan_new_category_{index}")
+        suggested_name, base_id = suggested_product(draft.lines[index].raw_label)
+        st.caption(t("scan.new_product_suggestion"))
         brand_type = st.selectbox(
             t("scan.brand_type"),
             ["", "NATIONAL", "MDD", "UNBRANDED", "ARTISANAL"],
             key=f"scan_new_tier_{index}",
         )
+        suggested_id = f"{base_id}_{brand_type}" if base_id and brand_type else base_id
+        id_key, previous_key = f"scan_new_id_{index}", f"scan_generated_id_{index}"
+        if id_key in st.session_state and st.session_state[id_key] == st.session_state.get(previous_key):
+            st.session_state[id_key] = suggested_id
+        st.session_state[previous_key] = suggested_id
+        cid = st.text_input(t("scan.canonical_id"), value=suggested_id, key=id_key)
+        name = st.text_input(t("scan.product_name"), value=suggested_name, key=f"scan_new_name_{index}")
+        group = st.text_input(t("scan.group_id"), key=f"scan_new_group_{index}")
+        category = st.text_input(t("scan.category"), key=f"scan_new_category_{index}")
         unit = st.selectbox(t("scan.unit"), ["", "kg", "L", "unit"], key=f"scan_new_unit_{index}")
         factor = st.number_input(t("scan.factor"), min_value=0.0, value=0.0, key=f"scan_new_factor_{index}")
         new_products[index] = dict(

@@ -184,5 +184,7 @@
   "scan.amount_mismatch": "A gross amount minus deductions does not match the net amount.",
   "scan.invalid_document": "Invalid or oversized file, or PDF with more than five pages.",
   "scan.ocr_missing": "The OCR engine is not installed on this server.",
-  "scan.ocr_memory": "Not enough memory to read this document."
+  "scan.ocr_memory": "Not enough memory to read this document.",
+  "scan.new_product_suggestion": "Draft suggestion: check the name, identifier, product tier, and package size.",
+  "scan.prefill_note": "Prefilled values are suggestions: a quantity of 1 may be inferred from the catalogue. If you change the product, also check quantities and unit."
 }

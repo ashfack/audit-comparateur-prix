@@ -160,3 +160,30 @@ def test_scanner_displays_each_page_of_uploaded_pdf(raw, monkeypatch):
     assert not at.exception
     assert len(at.session_state["scan_pdf_pages"]) == 2
     assert at.button(key="scan_analyze")
+
+
+def test_scanner_preselects_alias_and_prefills_quantities(raw, monkeypatch):
+    import io
+
+    from PIL import Image
+
+    from grocery_audit.scan import TextLine
+    from grocery_audit.views import scanner
+
+    upload = io.BytesIO()
+    Image.new("RGB", (40, 40), "white").save(upload, format="PNG")
+    monkeypatch.setattr(source, "fetch_master", Mock(return_value=snapshot(raw)))
+    monkeypatch.setattr(scanner.st, "file_uploader", lambda *args, **kwargs: upload)
+    monkeypatch.setattr(scanner, "recognize", lambda _: [TextLine("LAIT PACK 2 x 2,00 4,00", 1, 0, 0)])
+    at = AppTest.from_file(str(APP), default_timeout=15)
+    at.secrets["SCAN_PASSWORD"] = "secret-test"
+    at.run()
+    at.text_input(key="scan_password").set_value("secret-test")
+    next(button for button in at.button if button.label == "Déverrouiller").click().run()
+    at.radio(key="scan_source").set_value("file").run()
+    at.button(key="scan_analyze").click().run()
+    assert not at.exception
+    assert at.selectbox(key="scan_product_0").value == "MILK"
+    row = at.session_state["scan_last_rows"][0]
+    assert (row["quantity"], row["total_quantity"], row["unit"], row["gross_amount"]) == (2, 16, "L", 4)
+    assert row["discount_amount"] is None or row["discount_amount"] != row["discount_amount"]
