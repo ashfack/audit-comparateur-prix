@@ -96,10 +96,20 @@ session ne conserve plus de copie brute destinée à l’export ; les métadonn�
 d’Apps Script restent accessibles dans les données normalisées.
 Les contrôles natifs de Streamlit restent disponibles.
 
+## Découpage des vues
+
+Le module unique `views.py` est remplacé par le package `views/` : `dashboard.py`,
+`comparator.py`, `tickets.py` et `catalog.py` contiennent chacun une vue.
+`filters.py` gère le périmètre global et `common.py` centralise les tableaux,
+cartes KPI, formats et sélecteur synchronisé. Les imports sont explicites dans
+`grocery_audit/app.py`. Les 38 tests existants passent après ce découpage.
+Le découpage ajoute des imports et des en-têtes ; il facilite la navigation dans
+le code sans prétendre réduire le nombre total de lignes.
+
 ## Taille et limites
 
 L’application passe d’environ **1 718 lignes de sources HTML/CSS/JavaScript** à
-**956 lignes de Python**, soit environ **44 % de moins**, avec formatage lisible
+**998 lignes de Python**  soit environ **42 % de moins**, avec formatage lisible
 Ruff (110 colonnes), sans minification. Ce comptage exclut tests, documentation,
 bibliothèques, outil CLI de diagnostic et livrable HTML généré.
 La validation et les règles métier restent explicites ; la réduction se concentre

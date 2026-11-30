@@ -5,7 +5,11 @@ import streamlit as st
 from grocery_audit.analysis import select_data
 from grocery_audit.config import APP_VERSION, SCHEMA_VERSION
 from grocery_audit.source import load_session
-from grocery_audit.views import catalog_view, comparator_view, dashboard_view, filters_view, tickets_view
+from grocery_audit.views.catalog import catalog_view
+from grocery_audit.views.comparator import comparator_view
+from grocery_audit.views.dashboard import dashboard_view
+from grocery_audit.views.filters import filters_view
+from grocery_audit.views.tickets import tickets_view
 
 
 def main():

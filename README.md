@@ -52,12 +52,17 @@ annulation comme une économie ou la fidélité future comme un paiement déjà 
 | `src/grocery_audit/data.py` | Adaptation des champs JSON et contrôles de cohérence |
 | `src/grocery_audit/analysis.py` | Filtrage, totaux, agrégations et prix comparés ; aucun accès réseau ou Streamlit |
 | `src/grocery_audit/source.py` | Lecture HTTP et renouvellement de session |
-| `src/grocery_audit/views.py` | Widgets, tableaux, graphiques et formats d’affichage natifs |
+| `src/grocery_audit/views/dashboard.py` | Indicateurs et graphiques |
+| `src/grocery_audit/views/comparator.py` | Comparaison et observations |
+| `src/grocery_audit/views/tickets.py` | Recherche et détail des tickets |
+| `src/grocery_audit/views/catalog.py` | Catalogue et alias |
+| `src/grocery_audit/views/filters.py` | Filtres globaux |
+| `src/grocery_audit/views/common.py` | Tableaux, cartes, sélecteur et formats partagés |
 | `src/grocery_audit/__main__.py` | Contrôle développeur d’un fichier local, hors interface publiée |
 | `.streamlit/config.toml` | Thème et options Streamlit |
 
 Pour changer un calcul, intervenir dans `analysis.py` et son test. Pour afficher
-un nouveau champ, compléter `LABELS` et la liste de colonnes de la vue dans `views.py`.
+un nouveau champ, compléter `LABELS` dans `views/common.py` et la liste de colonnes de la vue concernée.
 Le composant `table()` partage les configurations des colonnes monétaires.
 
 Le projet suit une structure Python `src/` : `pip install -r requirements.txt`
@@ -73,7 +78,13 @@ src/grocery_audit/
   analysis.py                Calculs
   data.py                    Normalisation et contrôles
   source.py                  Lecture Drive
-  views.py                   Interface native
+  views/
+    dashboard.py             Tableau de bord
+    comparator.py            Comparateur
+    tickets.py               Tickets
+    catalog.py               Catalogue et alias
+    filters.py               Périmètre global
+    common.py                Composants et formats partagés
   config.py                  Paramètres
   __main__.py                Diagnostic CLI
 tests/
