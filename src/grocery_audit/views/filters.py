@@ -5,7 +5,7 @@ import streamlit as st
 from grocery_audit.analysis import filter_choices
 from grocery_audit.views.common import select
 
-FILTERS = {"store": "Enseigne", "month": "Mois", "category": "Catégorie", "tier": "Gamme"}
+FILTERS = {"store": "Enseigne", "month": "Mois", "category": "Catégorie", "brand_type": "Gamme"}
 
 
 def filters_view(data):

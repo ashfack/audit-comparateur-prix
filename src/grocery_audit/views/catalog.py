@@ -8,9 +8,18 @@ from grocery_audit.views.common import table
 
 def catalog_view(data):
     search = st.text_input("Rechercher dans le catalogue", key="catalog_search")
+    catalog = [
+        {
+            **product,
+            "raw_aliases": data["product_aliases"]
+            .get(cid, {})
+            .get("raw_aliases", product.get("raw_aliases", [])),
+        }
+        for cid, product in data["products"].items()
+    ]
     products = [
         product
-        for product in data["products_catalog"]
+        for product in catalog
         if matches(
             search,
             [
@@ -29,17 +38,17 @@ def catalog_view(data):
             "group_id",
             "canonical_name",
             "brand",
-            "tier",
+            "brand_type",
             "category",
-            "default_unit",
-            "unit_volume_or_weight",
+            "unit",
+            "quantity_per_item",
             "raw_aliases",
         ],
         "catalog",
     )
-    with st.expander(f"Règles d’alias : {len(data['alias_mappings'])}"):
+    with st.expander(f"Règles d’alias : {len(data['product_aliases'])}"):
         table(
-            data["alias_mappings"],
-            ["mapping_id", "canonical_id", "reason", "description", "raw_aliases"],
+            list(data["product_aliases"].values()),
+            ["canonical_id", "reason", "raw_aliases"],
             "aliases",
         )

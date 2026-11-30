@@ -1,13 +1,15 @@
-# Vérification de la migration Streamlit 2.0.0
+# Vérification du passage au format v4 — application 2.1.0
 
-Date : 30 novembre 2026. Référence : version HTML/JavaScript 1.2.0 du commit
-initial `88452e9`. Aucun déploiement externe n’est effectué par ces vérifications.
+Date : 30 novembre 2026. L’application accepte exclusivement
+`4.0_GROCERY_AUDIT`. Le master v3 est rejeté ; aucun convertisseur transitoire
+n’est conservé. Aucun déploiement, remplacement du master distant ou push Git
+n’est effectué par ces vérifications.
 
 ## Environnement et commandes
 
-Python 3.12, Streamlit 1.67.0, pandas 3.1.1, Altair 6.3.0, requests 2.34.2.
-Les versions et les outils de test sont déclarés dans `pyproject.toml`.
-`requirements.txt` installe le package éditable ; `requirements-dev.txt` ajoute l’extra `dev`.
+Python 3.12, Streamlit 1.67.0, pandas 3.1.1, Altair 6.3.0 et requests 2.34.2.
+Les dépendances sont définies dans pyproject.toml ; requirements-dev.txt
+installe les outils de développement.
 
 ```bash
 ruff check .
@@ -15,106 +17,89 @@ ruff format --check .
 python -m pytest -q
 ```
 
-Résultat : **38 tests réussis, 0 échec, 0 ignoré, aucune alerte Python**.
-Le lint et la vérification du format passent. La couverture de lignes n’est pas mesurée.
+Résultat : **49 tests réussis, 0 échec, 0 ignoré**. Le lint et le format passent.
+La couverture de lignes n’est pas mesurée ; aucun outil de couverture n’est
+configuré dans ce projet.
 
-Les tests vérifient les packs multiples, formats numériques et booléens, données
-invalides, doublons, unités, annulations, rapprochements, promotions, arrondis,
-échecs HTTP/JSON/réseau. Les tests `AppTest` couvrent les quatre onglets,
-les filtres, leur remise en cohérence, les recherches, les jeux vides et le cycle
-actualisation échouée/nouvelle tentative. Les changements de widgets ne relisent pas
-la source. Un échec retire l’instantané précédent.
+## Tests automatisés hors ligne
 
-## Structure du package
+Le jeu fictif tests/fixtures/master.json est en v4. Les tests couvrent les packs,
+quantités, dates, types invalides, identifiants, montants, fidélité, annulations,
+unités et prix négatifs. Les ajouts vérifient notamment :
 
-Le code applicatif est dans `src/grocery_audit/`, y compris la composition de l’interface.
-Le `app.py` à la racine délègue à `grocery_audit.app.main()` pour conserver le point
-d’entrée attendu par les hébergeurs Streamlit. Le package est installé avec pip ;
-les tests n’ajoutent pas le dossier source à `sys.path`. `requirements.txt` installe
-le package pour Streamlit Community Cloud. Les règles métier et le contrat JSON sont inchangés.
+- Refus explicite de la version v3 et de l’ancienne unité source u.
+- Correspondance des clés des dictionnaires avec canonical_id.
+- Contrôle de validated_receipt_count dans summary.
+- Priorité du brut explicite sur un recalcul et précision du prix normalisé.
+- Démo v4 complète de 3 tickets de 3 lignes, dont une annulée.
+- Recherche du catalogue par les libellés de product_aliases, sans répétition des métadonnées.
+- Invalidation d’un ancien instantané de session après mise à jour de l’application.
 
-## Parité automatisée hors ligne
+Les tests Streamlit AppTest couvrent les quatre onglets, filtres, recherches,
+réinitialisation des choix, jeu vide et échec d’actualisation suivi d’une reprise.
+Une interaction ne relit pas la source ; une panne retire l’ancien instantané.
+Les contrôles HTTP, JSON, réseau et délai total sont conservés.
 
-`tests/fixtures/legacy-results.json` capture les résultats de l’ancienne version
-sur les données fictives de `master.json`. Le test Python compare :
+L’oracle JavaScript tests/fixtures/legacy-results.json reste inchangé. Le test
+projette explicitement ses noms historiques vers les noms v4 pour comparer les
+valeurs métier des tickets et lignes, huit périmètres et trente combinaisons
+historiques du comparateur. Les anciens noms de champs et l’ancienne unité de
+cet oracle sont traités uniquement dans le test. Aucune lecture v3 n’existe
+dans le code applicatif.
 
-- Tous les champs normalisés et les catégories de contrôles.
-- Huit périmètres : totaux, tickets, lignes actives et synthèse des enseignes.
-- Trente combinaisons du comparateur : trois modes de prix, cinq sélections d’unité
-  et l’option plusieurs achats activée/désactivée.
+## Validation sur les fichiers personnels fournis
 
-L’interface et le serveur Python n’ont pas besoin de Node.js. Les messages de
-contrôle peuvent être reformulés ; leurs codes et niveaux sont conservés.
+Le master v4 a été lu depuis le fichier local fourni, sans copie dans le dépôt.
+Le schéma JSON Draft 2020-12 a été vérifié avec jsonschema, puis appliqué au
+master v4, à docs/demo.json et au jeu de tests : les trois sont conformes.
+jsonschema est un outil d’analyse utilisé ici, pas une dépendance runtime ajoutée.
 
-## Lecture réelle et comparaison complète
-
-La lecture du JSON personnel fourni initialement est désormais bloquée par les
-droits du dossier Downloads. Une lecture directe **du véritable Apps Script configuré**
-a donc été effectuée pour la validation. Aucun ticket n’a été modifié.
-La réponse a été conservée temporairement hors du projet et n’est pas publiée.
-
-| Indicateur | Résultat Python et JavaScript |
+| Indicateur v4 | Résultat |
 |---|---:|
+| Produits | 128 |
+| Règles d’alias / libellés | 23 / 44 |
 | Tickets | 20 |
-| Lignes actives | 142 |
+| Lignes actives / annulées | 142 / 1 |
 | Brut déclaré | 883,66 € |
 | Déductions déclarées | 66,42 € |
 | Net payé | 817,24 € |
 | Fidélité acquise | 17,51 € |
 | Net après fidélité acquise | 799,73 € |
 | Alertes de rapprochement | 0 |
-| Informations | 1 : annulation incluse dans les totaux du ticket 7 |
+| Informations | 1 : VOIDED_INCLUDED |
 
-**34 périmètres réels et 30 combinaisons du comparateur** ont été comparés à la
-version JavaScript : normalisation, choix de filtres, tickets retenus, lignes,
-montants, agrégations et observations identiques. Les arrondis binaires historiques
-du comparateur sont conservés (notamment 4,7375 → 4,737).
+Le moteur v3 inchangé a été extrait du Git HEAD de départ dans un répertoire
+temporaire hors du dépôt et exécuté sur le master v3. Les résultats du moteur
+v4 final sur le master v4 sont identiques sur **34 périmètres et 1 020
+comparaisons** (modes net/brut/après fidélité, unités et option plusieurs achats).
+Les indicateurs et synthèses par enseigne sont aussi identiques. Les arrondis
+binaires historiques du comparateur restent conservés.
 
-## Contrôle navigateur
+Le refus du véritable master v3 par le lecteur final a été confirmé séparément.
 
-Streamlit a été démarré localement et testé avec Chrome headless. Le transport
-Apps Script a été remplacé par un serveur HTTP local renvoyant la réponse réelle
-précédemment obtenue ; les actions de test n’ont donc pas relu le service réel.
+## Interface sur le master v4 réel
 
-Contrôles réussis :
+AppTest a exécuté les quatre vues avec le master réel injecté au niveau du
+chargement, sans relecture du service distant. Les contrôles ont confirmé :
 
-- Totaux réels, absence d’import de fichier et quatre vues natives.
-- Filtre à l’unité : **33 produits, 34 relevés**.
-- Pas de relecture HTTP lors d’un changement de filtre ou d’une recherche.
-- Dépliage/repliage des tickets et recherche du catalogue.
-- Affichage aux largeurs 1440 et 390 pixels.
-- Panne HTTP 503 : anciens montants retirés ; nouvelle tentative réussie.
-- Aucune erreur JavaScript relevée dans le navigateur.
+- Affichage des 20 tickets et du net payé de 817,24 €.
+- Filtre à l’unité : 33 produits et 34 relevés.
+- Changement de gamme et mode de comparaison brut sans exception.
 
-Les captures sont locales et exclues de Git.
+Les interactions natives sont également couvertes avec les données fictives.
+Aucun contrôle visuel dans un navigateur ni vérification mobile n’a été refait
+pour cette migration. L’exécution AppTest isolée hors suite a émis l’avertissement
+Streamlit attendu de contexte absent sur le thread principal ; la suite pytest
+complète n’émet pas d’avertissement.
 
-## Suppression des exports
+## Limites de validation et basculement
 
-Les boutons et traitements d’export CSV et JSON source sont retirés, ainsi que le
-test CSV dédié et les assertions d’export des tests d’interface. L’instantané de
-session ne conserve plus de copie brute destinée à l’export ; les métadonnées
-d’Apps Script restent accessibles dans les données normalisées.
-Les contrôles natifs de Streamlit restent disponibles.
+Le véritable endpoint Apps Script n’a pas été relu pour cette migration. Le
+fichier qu’il sert doit être remplacé par le master v4 lors du basculement :
+une réponse v3 déclenche désormais une erreur explicite. Le transport HTTP,
+l’URL, la source unique, l’absence d’import et les fonctionnalités natives de
+Streamlit restent conservés.
 
-## Découpage des vues
-
-Le module unique `views.py` est remplacé par le package `views/` : `dashboard.py`,
-`comparator.py`, `tickets.py` et `catalog.py` contiennent chacun une vue.
-`filters.py` gère le périmètre global et `common.py` centralise les tableaux,
-cartes KPI, formats et sélecteur synchronisé. Les imports sont explicites dans
-`grocery_audit/app.py`. Les 38 tests existants passent après ce découpage.
-Le découpage ajoute des imports et des en-têtes ; il facilite la navigation dans
-le code sans prétendre réduire le nombre total de lignes.
-
-## Taille et limites
-
-L’application passe d’environ **1 718 lignes de sources HTML/CSS/JavaScript** à
-**998 lignes de Python**  soit environ **42 % de moins**, avec formatage lisible
-Ruff (110 colonnes), sans minification. Ce comptage exclut tests, documentation,
-bibliothèques, outil CLI de diagnostic et livrable HTML généré.
-La validation et les règles métier restent explicites ; la réduction se concentre
-sur la présentation et la gestion des interactions.
-
-Le déploiement cible Streamlit Community Cloud avec `app.py` à la racine et
-`requirements.txt` pour l’installation. Il n’a pas encore été créé. Les tests CI
-seront exécutés sur GitHub après publication des modifications.
+Les tests CI s’exécuteront après publication sur GitHub. Le déploiement
+Streamlit Community Cloud et le remplacement du fichier dans Drive ne sont
+pas réalisés par cette validation locale.

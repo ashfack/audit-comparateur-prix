@@ -46,7 +46,7 @@ def comparator_view(data, items):
             "canonical_id",
             "group_id",
             "category",
-            "tier",
+            "brand_type",
             "unit",
             "count",
             "distinctStores",
@@ -61,6 +61,6 @@ def comparator_view(data, items):
         chosen = select("Détail des relevés", list(choices), "comparison_product")
         table(
             choices[chosen]["observations"],
-            ["ticket_id", "date", "store_brand", "store_city", "raw_label", "unit_price"],
+            ["receipt_id", "purchase_date", "store_brand", "store_city", "raw_label", "unit_price"],
             "observations",
         )

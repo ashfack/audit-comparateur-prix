@@ -61,12 +61,12 @@ def dashboard_view(tickets, items):
         rows = [
             {
                 "Passage": index,
-                "Date": date_fr(ticket["date"]),
+                "Date": date_fr(ticket["purchase_date"]),
                 "Enseigne": ticket["store_brand"],
                 "Net payé": ticket["filtered_net"],
                 "Brut": ticket["filtered_gross"],
             }
-            for index, ticket in enumerate(sorted(tickets, key=lambda row: row["date"]), 1)
+            for index, ticket in enumerate(sorted(tickets, key=lambda row: row["purchase_date"]), 1)
         ]
         frame = pd.DataFrame(rows).melt(
             id_vars=["Passage", "Date", "Enseigne"], var_name="Série", value_name="Montant"
@@ -84,7 +84,7 @@ def dashboard_view(tickets, items):
         st.altair_chart(chart, width="stretch")
     with tiers:
         st.subheader("Ventilation par gamme")
-        frame = pd.DataFrame(group_money(items, "tier", "net_amount"), columns=["Gamme", "Net payé"])
+        frame = pd.DataFrame(group_money(items, "brand_type", "net_amount"), columns=["Gamme", "Net payé"])
         if not frame.empty:
             chart = (
                 alt.Chart(frame)

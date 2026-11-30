@@ -1,10 +1,10 @@
-"""Adaptateur du schéma v3 : normalisation et contrôles, sans interface graphique."""
+"""Adaptateur du schéma v4 : normalisation et contrôles, sans interface graphique."""
 
 import math
 import re
 from datetime import date
 
-from grocery_audit.analysis import AMOUNTS, TICKET_AMOUNTS, cents, line_totals, money_sum, unit_name
+from grocery_audit.analysis import AMOUNTS, cents, line_totals, money_sum, unit_name
 from grocery_audit.config import SCHEMA_VERSION
 
 
@@ -39,9 +39,9 @@ def number(value, path, default=None):
 def entries(value, path):
     if value is None:
         return []
-    if not isinstance(value, (dict, list)):
-        raise DataError(f"{path} : objet ou tableau attendu.")
-    return list(value.items()) if isinstance(value, dict) else [(str(i), v) for i, v in enumerate(value)]
+    if not isinstance(value, dict):
+        raise DataError(f"{path} : dictionnaire attendu.")
+    return value.items()
 
 
 def record(value, path):
@@ -62,10 +62,10 @@ def add_issue(issues, code, message, level="warning"):
     issues.append(dict(level=level, code=code, message=message))
 
 
-def normalize_item(raw, index, ticket_id, catalog, issues):
-    item = record(raw, f"Ticket {ticket_id}, ligne {index + 1}")
-    line_no = text(first(item, "line_no", "line_number", default=index + 1))
-    path = f"Ticket {ticket_id}, ligne {line_no}"
+def normalize_item(raw, index, receipt_id, catalog, issues):
+    item = record(raw, f"Ticket {receipt_id}, ligne {index + 1}")
+    line_number = text(first(item, "line_number", default=index + 1))
+    path = f"Ticket {receipt_id}, ligne {line_number}"
     cid = text(item.get("canonical_id")).strip()
     if not cid:
         raise DataError(f"{path} : canonical_id requis.")
@@ -73,33 +73,26 @@ def normalize_item(raw, index, ticket_id, catalog, issues):
     if cid not in catalog:
         add_issue(issues, "MISSING_PRODUCT", f"{path} : produit {cid} absent du catalogue.")
     voided = flag(item.get("is_voided"), path + ".is_voided")
-    qty = number(item.get("qty"), path + ".qty", 1)
-    factor = first(product, "unit_volume_or_weight", "unit_factor")
-    fallback = qty * number(factor, path + ".facteur catalogue") if factor is not None else qty
-    quantity = number(first(item, "norm_qty", "weight_or_volume"), path + ".quantité totale", fallback)
-    unit = unit_name(
-        first(
-            item,
-            "unit",
-            "unit_measure",
-            default=first(product, "default_unit", "standard_unit", "standard_measure"),
-        )
-    )
-    if quantity <= 0 or unit not in ("kg", "L", "unit"):
-        raise DataError(f"{path} : quantité strictement positive et unité kg, L ou u requises.")
-    discount = number(first(item, "discount_amount", "discount_amount_ttc"), path + ".remise", 0)
-    gross_value = first(item, "gross_amount", "line_total_ttc_before_discount")
-    if gross_value is None and item.get("unit_price_ttc_before_discount") is not None:
-        gross_value = money_sum([number(item["unit_price_ttc_before_discount"], path + ".prix brut") * qty])
+    quantity = number(item.get("quantity"), path + ".quantity", 1)
+    factor = product.get("quantity_per_item")
+    fallback = quantity * number(factor, path + ".facteur catalogue") if factor is not None else quantity
+    total_quantity = number(item.get("total_quantity"), path + ".quantité totale", fallback)
+    unit = unit_name(first(item, "unit", default=product.get("unit")))
+    if quantity <= 0 or total_quantity <= 0 or unit not in ("kg", "L", "unit"):
+        raise DataError(f"{path} : quantité strictement positive et unité kg, L ou unit requises.")
+    discount = number(item.get("discount_amount"), path + ".remise", 0)
+    gross_value = item.get("gross_amount")
+    if gross_value is None and item.get("gross_price_per_item") is not None:
+        gross_value = money_sum([number(item["gross_price_per_item"], path + ".prix brut") * quantity])
     gross = number(gross_value, path + ".brut") if gross_value is not None else None
-    net_value = first(item, "net_amount", "line_total_ttc_after_discount")
+    net_value = item.get("net_amount")
     if net_value is None and gross is None:
         raise DataError(f"{path} : montant brut ou net requis.")
     net = number(net_value, path + ".net") if net_value is not None else money_sum([gross, -discount])
     gross = money_sum([net, discount]) if gross is None else gross
-    loyalty = number(first(item, "loyalty_amount", "loyalty_cashback_amount_ttc"), path + ".fidélité", 0)
-    price = number(item.get("normalized_unit_price_ttc"), path + ".prix normalisé", net / quantity)
-    if not voided and abs(price - net / quantity) > 0.001:
+    loyalty = number(item.get("loyalty_amount"), path + ".fidélité", 0)
+    price = number(item.get("net_price_per_unit"), path + ".prix normalisé", net / total_quantity)
+    if not voided and abs(price - net / total_quantity) > 0.001:
         add_issue(
             issues, "UNIT_PRICE_MISMATCH", f"{path} : prix normalisé différent du net divisé par la quantité."
         )
@@ -107,7 +100,7 @@ def normalize_item(raw, index, ticket_id, catalog, issues):
         add_issue(issues, "LINE_AMOUNT_MISMATCH", f"{path} : brut − remise différent du net.")
     return {
         **item,
-        "line_no": line_no,
+        "line_number": line_number,
         "canonical_id": cid,
         "raw_label": text(item.get("raw_label")),
         "canonical_name": text(
@@ -116,59 +109,65 @@ def normalize_item(raw, index, ticket_id, catalog, issues):
         "category": text(
             first(item, "category", default=first(product, "category", default="Non catégorisé"))
         ),
-        "tier": text(first(item, "tier", default=first(product, "tier", default="UNKNOWN"))),
-        "qty": qty,
-        "norm_qty": quantity,
+        "brand_type": text(
+            first(item, "brand_type", default=first(product, "brand_type", default="UNKNOWN"))
+        ),
+        "quantity": quantity,
+        "total_quantity": total_quantity,
         "unit": unit,
         "is_voided": voided,
         **{
             field: money_sum([value])
             for field, value in zip(AMOUNTS.values(), (gross, discount, net, loyalty))
         },
-        "normalized_unit_price_ttc": price,
+        "net_price_per_unit": None if voided and item.get("net_price_per_unit") is None else price,
     }
 
 
 def normalize_master(payload):
-    if not isinstance(payload, dict) or not isinstance(payload.get("tickets_history"), list):
-        raise DataError("tickets_history : tableau requis.")
+    if not isinstance(payload, dict):
+        raise DataError("receipts : tableau requis.")
     if payload.get("schema_version") != SCHEMA_VERSION:
-        raise DataError(f"schema_version : version attendue {SCHEMA_VERSION}.")
+        raise DataError(f"schema_version : version attendue {SCHEMA_VERSION} (v4 uniquement).")
+    if not isinstance(payload.get("receipts"), list):
+        raise DataError("receipts : tableau requis.")
     catalog, issues, tickets, ids = {}, [], [], set()
-    raw_catalog = payload.get("products_catalog")
-    for key, raw in entries(raw_catalog, "products_catalog"):
-        product = record(raw, f"products_catalog.{key}")
-        cid = text(first(product, "canonical_id", default="" if isinstance(raw_catalog, list) else key))
+    raw_catalog = payload.get("products")
+    for key, raw in entries(raw_catalog, "products"):
+        product = record(raw, f"products.{key}")
+        cid = text(first(product, "canonical_id", default=key))
         if not cid.strip() or cid in catalog:
-            raise DataError(f"products_catalog.{key} : canonical_id absent ou dupliqué.")
+            raise DataError(f"products.{key} : canonical_id absent ou dupliqué.")
+        if key != cid:
+            raise DataError(f"products.{key} : clé différente de canonical_id.")
+        product = dict(product, canonical_id=cid, unit=unit_name(product.get("unit")))
+        if product.get("quantity_per_item") is not None:
+            factor = number(product["quantity_per_item"], f"products.{cid}.quantity_per_item")
+            if factor <= 0:
+                raise DataError(f"products.{cid} : quantité par article strictement positive requise.")
+            product["quantity_per_item"] = factor
         catalog[cid] = product
-    for index, raw in enumerate(payload["tickets_history"]):
+    for index, raw in enumerate(payload["receipts"]):
         ticket = record(raw, f"Ticket {index + 1}")
-        tid = text(ticket.get("ticket_id"))
+        tid = text(ticket.get("receipt_id"))
         path = f"Ticket {tid or index + 1}"
         if not tid.strip() or tid in ids:
-            raise DataError(f"{path} : ticket_id absent ou dupliqué.")
+            raise DataError(f"{path} : receipt_id absent ou dupliqué.")
         ids.add(tid)
         try:
-            if date.fromisoformat(ticket["date"]).isoformat() != ticket["date"]:
+            if date.fromisoformat(ticket["purchase_date"]).isoformat() != ticket["purchase_date"]:
                 raise ValueError()
         except (KeyError, ValueError, TypeError):
             raise DataError(f"{path} : date réelle attendue au format AAAA-MM-JJ.") from None
         if not isinstance(ticket.get("items"), list):
             raise DataError(f"{path} : items doit être un tableau.")
         items = [normalize_item(item, i, tid, catalog, issues) for i, item in enumerate(ticket["items"])]
-        if len({item["line_no"] for item in items}) != len(items):
+        if len({item["line_number"] for item in items}) != len(items):
             raise DataError(f"{path} : numéro de ligne dupliqué.")
         active_totals = line_totals([item for item in items if not item["is_voided"]])
-        source_fields = (
-            "total_ttc_before_discounts",
-            "total_discounts_ttc",
-            "total_ttc_paid",
-            "total_loyalty_cashback_ttc",
-        )
         declared = {
-            key: number(first(ticket, field, source), f"{path}.{key}", active_totals[key])
-            for (key, field), source in zip(TICKET_AMOUNTS.items(), source_fields)
+            key: number(ticket.get(field), f"{path}.{field}", active_totals[key])
+            for key, field in AMOUNTS.items()
         }
 
         def differs(totals):
@@ -200,47 +199,49 @@ def normalize_master(payload):
         tickets.append(
             {
                 **ticket,
-                "ticket_id": tid,
+                "receipt_id": tid,
                 "items": items,
-                "store_brand": text(first(ticket, "store_brand", "enseigne", default="Enseigne inconnue")),
-                "store_city": text(first(ticket, "store_city", "ville", default="")),
-                **{field: money_sum([declared[key]]) for key, field in TICKET_AMOUNTS.items()},
+                "store_brand": text(first(ticket, "store_brand", default="Enseigne inconnue")),
+                "store_city": text(ticket.get("store_city")),
+                **{field: money_sum([declared[key]]) for key, field in AMOUNTS.items()},
             }
         )
-    aliases = [
-        {"mapping_id": key, **record(value, f"alias_mappings.{key}")}
-        for key, value in entries(payload.get("alias_mappings"), "alias_mappings")
-    ]
-    summary = payload.get("summary_stats", {})
+    aliases = {}
+    for key, raw in entries(payload.get("product_aliases"), "product_aliases"):
+        alias = record(raw, f"product_aliases.{key}")
+        cid = text(first(alias, "canonical_id", default=key)).strip()
+        if not cid or cid in aliases:
+            raise DataError(f"product_aliases.{key} : canonical_id absent ou dupliqué.")
+        if key != cid:
+            raise DataError(f"product_aliases.{key} : clé différente de canonical_id.")
+        if cid not in catalog:
+            add_issue(issues, "MISSING_PRODUCT", f"Alias {cid} : produit absent du catalogue.")
+        aliases[cid] = dict(alias, canonical_id=cid)
+    summary = payload.get("summary", {})
     if isinstance(summary, dict):
-        summary_keys = (
-            "total_ttc_before_discounts_eur",
-            "total_discounts_ttc_eur",
-            "total_ttc_paid_eur",
-            "total_loyalty_cashback_ttc_eur",
-        )
-        for key, field in zip(summary_keys, TICKET_AMOUNTS.values()):
+        for field in AMOUNTS.values():
             if (
-                summary.get(key) is not None
+                summary.get(field) is not None
                 and abs(
-                    cents(number(summary[key], f"summary_stats.{key}"))
+                    cents(number(summary[field], f"summary.{field}"))
                     - cents(money_sum(t[field] for t in tickets))
                 )
                 > 1
             ):
+                add_issue(issues, "SUMMARY_MISMATCH", f"summary.{field} : différent de la somme des tickets.")
+        counts = {
+            "receipt_count": len(tickets),
+            "validated_receipt_count": sum(t.get("status") == "VALIDATED" for t in tickets),
+        }
+        for field, expected in counts.items():
+            if summary.get(field) is not None and number(summary[field], f"summary.{field}") != expected:
                 add_issue(
-                    issues, "SUMMARY_MISMATCH", f"summary_stats.{key} : différent de la somme des tickets."
+                    issues, "SUMMARY_COUNT_MISMATCH", f"summary.{field} : nombre différent des tickets."
                 )
-        if summary.get("total_tickets") is not None and summary["total_tickets"] != len(tickets):
-            add_issue(
-                issues,
-                "SUMMARY_COUNT_MISMATCH",
-                "summary_stats.total_tickets : nombre différent des tickets présents.",
-            )
-    data = {
+    return {
         **payload,
-        "tickets_history": tickets,
-        "alias_mappings": aliases,
-        "products_catalog": [{**product, "canonical_id": cid} for cid, product in catalog.items()],
-    }
-    return data, issues
+        "schema_version": SCHEMA_VERSION,
+        "receipts": tickets,
+        "product_aliases": aliases,
+        "products": catalog,
+    }, issues

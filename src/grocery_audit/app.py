@@ -16,6 +16,9 @@ def main():
     st.set_page_config(page_title="Audit des courses", page_icon="🧾", layout="wide")
     st.title("Audit des courses et comparateur de prix")
     st.caption(f"Application {APP_VERSION} · Schéma {SCHEMA_VERSION} · Source unique : Google Apps Script")
+    snapshot = st.session_state.get("snapshot")
+    if snapshot and snapshot["data"].get("schema_version") != SCHEMA_VERSION:
+        st.session_state.pop("source_error", None)
     refresh = st.button("Actualiser Drive", key="refresh", type="primary")
     if refresh or "source_error" not in st.session_state:
         with st.spinner("Lecture et contrôle des données Drive…"):
@@ -26,11 +29,11 @@ def main():
         st.button("Réessayer", on_click=lambda: st.session_state.pop("source_error", None))
         st.stop()
     data = snapshot["data"]
-    dates = sorted(ticket["date"] for ticket in data["tickets_history"])
+    dates = sorted(ticket["purchase_date"] for ticket in data["receipts"])
     source = data.get("_fetch_log")
     source = source if isinstance(source, dict) else {}
     period = f"{dates[0]} → {dates[-1]}" if dates else "Aucune date"
-    st.success(f"Drive OK · {len(data['tickets_history'])} tickets · {period}")
+    st.success(f"Drive OK · {len(data['receipts'])} tickets · {period}")
     st.caption(
         f"Dernière lecture : {st.session_state['loaded_at']} · Fichier : {source.get('matched_file_name', 'non communiqué par Apps Script')}"
     )

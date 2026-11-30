@@ -6,20 +6,20 @@ from grocery_audit.analysis import matches
 from grocery_audit.views.common import date_fr, euro, metric_cards, table
 
 ITEM_FIELDS = [
-    "line_no",
+    "line_number",
     "line_status",
     "raw_label",
     "canonical_name",
     "category",
-    "tier",
-    "qty",
-    "norm_qty",
+    "brand_type",
+    "quantity",
+    "total_quantity",
     "unit",
     "gross_amount",
     "discount_amount",
     "net_amount",
     "loyalty_amount",
-    "normalized_unit_price_ttc",
+    "net_price_per_unit",
 ]
 
 
@@ -39,11 +39,11 @@ def tickets_view(tickets):
         if matches(
             search,
             [
-                ticket["ticket_id"],
+                ticket["receipt_id"],
                 ticket["store_brand"],
                 ticket["store_city"],
-                ticket["date"],
-                date_fr(ticket["date"]),
+                ticket["purchase_date"],
+                date_fr(ticket["purchase_date"]),
                 *[
                     value
                     for item in ticket["filtered_items"]
@@ -55,8 +55,8 @@ def tickets_view(tickets):
     if not visible:
         st.info("Aucun ticket dans ce périmètre.")
     for ticket in visible:
-        tid = ticket["ticket_id"]
-        label = f"{date_fr(ticket['date'])} · {ticket['store_brand']} · {ticket['store_city']} · {euro(ticket['filtered_net'])} · Ticket {tid}"
+        tid = ticket["receipt_id"]
+        label = f"{date_fr(ticket['purchase_date'])} · {ticket['store_brand']} · {ticket['store_city']} · {euro(ticket['filtered_net'])} · Ticket {tid}"
         with st.expander(
             label,
             expanded=st.session_state.get("expand_all", False),

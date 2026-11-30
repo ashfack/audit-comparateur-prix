@@ -4,11 +4,8 @@ from collections import defaultdict
 from decimal import Decimal, ROUND_HALF_UP
 from unicodedata import combining, normalize
 
-DEFAULT_FILTERS = dict(store="ALL", month="ALL", category="ALL", tier="ALL")
+DEFAULT_FILTERS = dict(store="ALL", month="ALL", category="ALL", brand_type="ALL")
 AMOUNTS = dict(gross="gross_amount", discount="discount_amount", net="net_amount", cashback="loyalty_amount")
-TICKET_AMOUNTS = dict(
-    gross="gross_total", discount="discount_total", net="net_paid", cashback="loyalty_cashback"
-)
 
 
 def cents(value):
@@ -20,8 +17,7 @@ def money_sum(values):
 
 
 def unit_name(value):
-    unit = str(value or "").strip()
-    return "unit" if unit in ("u", "unit") else unit
+    return str(value or "").strip()
 
 
 def matches(query, values):
@@ -34,13 +30,13 @@ def french_order(value):
 
 
 def filter_choices(data):
-    tickets = data["tickets_history"]
+    tickets = data["receipts"]
     items = [item for ticket in tickets for item in ticket["items"]]
     return {
         "store": sorted({ticket["store_brand"] for ticket in tickets}, key=french_order),
-        "month": sorted({ticket["date"][:7] for ticket in tickets}),
+        "month": sorted({ticket["purchase_date"][:7] for ticket in tickets}),
         "category": sorted({item["category"] for item in items}, key=french_order),
-        "tier": sorted({item["tier"] for item in items}, key=french_order),
+        "brand_type": sorted({item["brand_type"] for item in items}, key=french_order),
     }
 
 
@@ -51,25 +47,23 @@ def line_totals(items):
 def select_data(data, filters):
     """Enseigne/mois : tickets déclarés ; catégorie/gamme : lignes actives."""
     tickets, items = [], []
-    whole = filters["category"] == filters["tier"] == "ALL"
-    for ticket in data["tickets_history"]:
+    whole = filters["category"] == filters["brand_type"] == "ALL"
+    for ticket in data["receipts"]:
         if filters["store"] not in ("ALL", ticket["store_brand"]):
             continue
-        if filters["month"] != "ALL" and not ticket["date"].startswith(filters["month"]):
+        if filters["month"] != "ALL" and not ticket["purchase_date"].startswith(filters["month"]):
             continue
         lines = [
             item
             for item in ticket["items"]
-            if all(filters[key] in ("ALL", item[key]) for key in ("category", "tier"))
+            if all(filters[key] in ("ALL", item[key]) for key in ("category", "brand_type"))
         ]
         if not lines:
             continue
         active = [item for item in lines if not item["is_voided"]]
-        context = {key: ticket[key] for key in ("ticket_id", "date", "store_brand", "store_city")}
+        context = {key: ticket[key] for key in ("receipt_id", "purchase_date", "store_brand", "store_city")}
         items.extend({**item, **context} for item in active)
-        totals = (
-            {key: ticket[field] for key, field in TICKET_AMOUNTS.items()} if whole else line_totals(active)
-        )
+        totals = {key: ticket[field] for key, field in AMOUNTS.items()} if whole else line_totals(active)
         tickets.append({**ticket, "filtered_items": lines, **{f"filtered_{k}": v for k, v in totals.items()}})
     basis = (
         "Montants déclarés des tickets ; le brut et les déductions peuvent inclure des annulations."
@@ -119,20 +113,20 @@ def summarize_stores(tickets):
 
 def unit_price(item, mode):
     if mode == "gross":
-        return item["gross_amount"] / item["norm_qty"]
+        return item["gross_amount"] / item["total_quantity"]
     if mode == "effective":
-        return max(0, money_sum([item["net_amount"], -item["loyalty_amount"]])) / item["norm_qty"]
-    return item["normalized_unit_price_ttc"]
+        return max(0, money_sum([item["net_amount"], -item["loyalty_amount"]])) / item["total_quantity"]
+    return item["net_price_per_unit"]
 
 
 def compare_prices(data, items, *, mode="net", unit="ALL", only_multi=False, search=""):
     """Observations historiques par ligne ; les promotions ne sont pas moyennées."""
-    catalog = {product["canonical_id"]: product for product in data["products_catalog"]}
+    catalog = data["products"]
     groups = {}
     for item in items:
         if (
             item["is_voided"]
-            or item["norm_qty"] <= 0
+            or item["total_quantity"] <= 0
             or (unit != "ALL" and unit_name(item["unit"]) != unit_name(unit))
         ):
             continue
@@ -140,7 +134,10 @@ def compare_prices(data, items, *, mode="net", unit="ALL", only_multi=False, sea
         product = groups.setdefault(
             key,
             {
-                **{field: item[field] for field in ("canonical_id", "canonical_name", "category", "tier")},
+                **{
+                    field: item[field]
+                    for field in ("canonical_id", "canonical_name", "category", "brand_type")
+                },
                 "group_id": catalog.get(key[0], {}).get("group_id", "GRP_MISC"),
                 "unit": key[1],
                 "observations": [],
@@ -150,7 +147,7 @@ def compare_prices(data, items, *, mode="net", unit="ALL", only_multi=False, sea
             {
                 **{
                     field: item[field]
-                    for field in ("ticket_id", "date", "store_brand", "store_city", "raw_label")
+                    for field in ("receipt_id", "purchase_date", "store_brand", "store_city", "raw_label")
                 },
                 "unit_price": float(
                     Decimal.from_float(float(unit_price(item, mode))).quantize(

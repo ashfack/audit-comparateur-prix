@@ -28,7 +28,7 @@ streamlit run app.py
 ```
 
 Le réglage est lu au démarrage du processus. L’Apps Script doit renvoyer directement
-la base JSON v3, accessible depuis le serveur qui héberge Streamlit.
+la base JSON v4 (`4.0_GROCERY_AUDIT`), accessible depuis le serveur qui héberge Streamlit.
 Aucun fichier JSON personnel n’est nécessaire dans le dépôt.
 
 ## Les quatre vues
@@ -100,6 +100,11 @@ Le contrat détaillé et les exemples d’annulation restent dans
 [`docs/data-contract.md`](docs/data-contract.md). Les tests et le relevé des
 vérifications sont décrits dans [`docs/validation.md`](docs/validation.md).
 
+Le [contrat de migration v4](docs/format-v4.md) liste toutes les transformations.
+Le [prompt Gemini](docs/gemini-format-v4-prompt.md) décrit la génération du master.
+**La v4 est le seul format accepté ; la v3 est refusée.** Le master servi par
+Apps Script doit donc être la version v4 ; les données personnelles restent hors du dépôt.
+
 ## État et erreurs
 
 Chaque navigateur dispose de son propre instantané dans `st.session_state`.
@@ -127,7 +132,7 @@ python -m pytest -q
 ```
 
 Les tests sont hors ligne et utilisent un jeu de données fictif. Ils couvrent
-notamment les packs multiples, `u`/`unit`, annulations, montants, erreurs HTTP,
+notamment les packs multiples, unités v4, refus de la v3, annulations, montants, erreurs HTTP,
 délai de lecture et interactions via `streamlit.testing.v1.AppTest`.
 
 `tests/fixtures/legacy-results.json` contient les résultats de l’ancienne version

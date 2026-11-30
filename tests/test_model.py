@@ -15,16 +15,17 @@ def test_money_rounding():
 @pytest.mark.parametrize(
     "field,value",
     [
-        ("line_total_ttc_after_discount", "invalide"),
-        ("line_total_ttc_after_discount", True),
-        ("weight_or_volume", 0),
-        ("unit_measure", "g"),
+        ("net_amount", "invalide"),
+        ("net_amount", True),
+        ("total_quantity", 0),
+        ("unit", "g"),
+        ("unit", "u"),
         ("canonical_id", ""),
         ("is_voided", "non"),
     ],
 )
 def test_bad_line_identifies_source(raw, field, value):
-    raw["tickets_history"][0]["items"][0][field] = value
+    raw["receipts"][0]["items"][0][field] = value
     with pytest.raises(DataError, match="Ticket 1, ligne 1"):
         normalize_master(raw)
 
@@ -33,7 +34,7 @@ def test_bad_line_identifies_source(raw, field, value):
     "change",
     [
         "schema",
-        "date",
+        "purchase_date",
         "duplicate_ticket",
         "duplicate_line",
         "missing_items",
@@ -44,51 +45,51 @@ def test_bad_line_identifies_source(raw, field, value):
 def test_invalid_structure(raw, change):
     if change == "schema":
         raw["schema_version"] = "other"
-    elif change == "date":
-        raw["tickets_history"][0]["date"] = "2026-02-30"
+    elif change == "purchase_date":
+        raw["receipts"][0]["purchase_date"] = "2026-02-30"
     elif change == "duplicate_ticket":
-        raw["tickets_history"][1]["ticket_id"] = 1
+        raw["receipts"][1]["receipt_id"] = 1
     elif change == "duplicate_line":
-        raw["tickets_history"][1]["items"][1]["line_number"] = 1
+        raw["receipts"][1]["items"][1]["line_number"] = 1
     elif change == "missing_items":
-        del raw["tickets_history"][0]["items"]
+        del raw["receipts"][0]["items"]
     elif change == "null_item":
-        raw["tickets_history"][0]["items"] = [None]
+        raw["receipts"][0]["items"] = [None]
     else:
-        product = raw["products_catalog"]["MILK"]
-        raw["products_catalog"] = [product, product]
+        product = raw["products"]["MILK"]
+        raw["products"] = [product, product]
     with pytest.raises(DataError):
         normalize_master(raw)
 
 
 def test_pack_fallback_and_decimal_strings(raw):
-    item = raw["tickets_history"][0]["items"][0]
-    del item["weight_or_volume"]
-    item["line_total_ttc_after_discount"] = "27,45"
+    item = raw["receipts"][0]["items"][0]
+    del item["total_quantity"]
+    item["net_amount"] = "27,45"
     item["is_voided"] = "false"
     before = deepcopy(raw)
     data, _ = normalize_master(raw)
-    result = data["tickets_history"][0]["items"][0]
-    assert result["norm_qty"] == 32
+    result = data["receipts"][0]["items"][0]
+    assert result["total_quantity"] == 32
     assert result["net_amount"] == 27.45
     assert not result["is_voided"]
     assert raw == before
 
 
 def test_gross_alias_derives_missing_net(raw):
-    item = raw["tickets_history"][0]["items"][0]
-    del item["line_total_ttc_after_discount"]
-    del item["unit_price_ttc_before_discount"]
-    item["line_total_ttc_before_discount"] = 36.6
-    assert normalize_master(raw)[0]["tickets_history"][0]["items"][0]["net_amount"] == 27.45
+    item = raw["receipts"][0]["items"][0]
+    del item["net_amount"]
+    del item["gross_price_per_item"]
+    item["gross_amount"] = 36.6
+    assert normalize_master(raw)[0]["receipts"][0]["items"][0]["net_amount"] == 27.45
 
 
 def test_reconciliation_is_visible_without_rewriting_amounts(raw):
-    raw["tickets_history"][0]["total_ttc_paid"] = 100
-    raw["tickets_history"][0]["items"][0]["normalized_unit_price_ttc"] = 3
-    raw["summary_stats"] = {"total_tickets": 999, "total_ttc_paid_eur": 999}
+    raw["receipts"][0]["net_amount"] = 100
+    raw["receipts"][0]["items"][0]["net_price_per_unit"] = 3
+    raw["summary"] = {"receipt_count": 999, "net_amount": 999}
     data, issues = normalize_master(raw)
-    assert data["tickets_history"][0]["net_paid"] == 100
+    assert data["receipts"][0]["net_amount"] == 100
     assert {row["code"] for row in issues} >= {
         "UNIT_PRICE_MISMATCH",
         "TICKET_AMOUNT_MISMATCH",
@@ -99,18 +100,17 @@ def test_reconciliation_is_visible_without_rewriting_amounts(raw):
 
 
 def test_missing_catalog_warns_but_keeps_valid_line(raw):
-    del raw["products_catalog"]["MILK"]
+    del raw["products"]["MILK"]
     data, issues = normalize_master(raw)
-    assert data["tickets_history"][0]["items"][0]["canonical_id"] == "MILK"
+    assert data["receipts"][0]["items"][0]["canonical_id"] == "MILK"
     assert any(row["code"] == "MISSING_PRODUCT" for row in issues)
 
 
 def test_active_units_and_incompatible_measurements(raw):
     data, _ = normalize_master(raw)
     _, items, _ = select_data(data, DEFAULT_FILTERS)
-    base = dict(items[0], canonical_id="__proto__", norm_qty=1, unit="u")
-    for alias in ("unit", "u"):
-        assert len(compare_prices(data, [base], unit=alias)) == 1
+    base = dict(items[0], canonical_id="__proto__", total_quantity=1, unit="unit")
+    assert len(compare_prices(data, [base], unit="unit")) == 1
     assert len(compare_prices(data, [base, dict(base, unit="kg")])) == 2
 
 
@@ -129,5 +129,5 @@ def test_cancelled_line_is_not_comparison_data(raw):
 def test_unit_price_keeps_javascript_binary_rounding(raw, value, expected):
     data, _ = normalize_master(raw)
     _, items, _ = select_data(data, DEFAULT_FILTERS)
-    item = dict(items[0], normalized_unit_price_ttc=value)
+    item = dict(items[0], net_price_per_unit=value)
     assert compare_prices(data, [item])[0]["minPrice"] == expected

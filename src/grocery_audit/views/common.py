@@ -6,26 +6,26 @@ import pandas as pd
 import streamlit as st
 
 LABELS = {
-    "ticket_id": "Ticket",
-    "date": "Date",
+    "receipt_id": "Ticket",
+    "purchase_date": "Date",
     "store_brand": "Enseigne",
     "store_city": "Ville",
-    "line_no": "#",
+    "line_number": "#",
     "raw_label": "Libellé caisse",
     "canonical_id": "Identifiant produit",
     "canonical_name": "Produit",
     "group_id": "Groupe",
     "category": "Catégorie",
-    "tier": "Gamme",
-    "qty": "Quantité achetée",
-    "norm_qty": "Quantité totale",
+    "brand_type": "Gamme",
+    "quantity": "Quantité achetée",
+    "total_quantity": "Quantité totale",
     "unit": "Unité",
     "line_status": "Statut",
     "gross_amount": "Brut TTC",
     "discount_amount": "Remise",
     "net_amount": "Net payé",
     "loyalty_amount": "Fidélité acquise",
-    "normalized_unit_price_ttc": "Prix unitaire net",
+    "net_price_per_unit": "Prix unitaire net",
     "minPrice": "Prix minimum",
     "maxPrice": "Prix maximum",
     "spreadPct": "Écart (%)",
@@ -41,10 +41,8 @@ LABELS = {
     "cashback": "Fidélité acquise",
     "real": "Net après fidélité",
     "brand": "Marque",
-    "default_unit": "Unité standard",
-    "unit_volume_or_weight": "Contenance par article",
+    "quantity_per_item": "Quantité par article",
     "raw_aliases": "Alias de caisse",
-    "mapping_id": "Règle",
     "reason": "Motif",
     "description": "Description",
 }
@@ -63,7 +61,7 @@ MONEY_FIELDS = {
 }
 
 
-PRICE_FIELDS = {"normalized_unit_price_ttc", "unit_price", "minPrice", "maxPrice"}
+PRICE_FIELDS = {"net_price_per_unit", "unit_price", "minPrice", "maxPrice"}
 
 
 COLUMN_FORMATS = {

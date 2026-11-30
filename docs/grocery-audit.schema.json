@@ -1,111 +1,96 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Grocery Audit v3 — profil du fichier source observé",
-  "description": "Profil structurel du fichier complet fourni le 30 novembre 2026. Les champs required sont présents dans tous les objets observés, sans constituer une spécification universelle. Propriétés supplémentaires acceptées. Les références et sommes ne sont pas validées ici. Les variantes acceptées par l’adaptateur ne sont pas toutes décrites.",
-  "x-observation": {
-    "file": "grocery_audit_master_2026-11-29_v3.json",
-    "sha256": "c7da7ed1ccec6821a7a195ddbcc632dab228aedeb730ac5b38332bec5eaddb4f",
-    "analysis_date": "2026-11-30",
-    "scan": "complete-file",
-    "counts": {
-      "root": 1,
-      "summary_stats": 1,
-      "products_catalog": 128,
-      "alias_mappings": 23,
-      "raw_aliases": 44,
-      "tickets_history": 20,
-      "ticket_lines": 143,
-      "active_lines": 142
-    }
-  },
+  "title": "Grocery Audit — contrat source v4",
   "type": "object",
+  "description": "Contrat 4.0_GROCERY_AUDIT. Tous les montants et prix sont implicitement en euros TTC. Les références, unicités et équations sont contrôlées séparément. Schéma documentaire, non exécuté au chargement ; l’adaptateur gère certains champs absents par les règles de calcul documentées.",
   "properties": {
     "schema_version": {
       "type": "string",
-      "description": "Version du format source.",
-      "const": "3.3_STRICT_AUDIT_MASTER"
+      "description": "Version du contrat source.",
+      "const": "4.0_GROCERY_AUDIT"
     },
     "generated_at": {
       "type": "string",
-      "description": "Horodatage de génération de la base.",
+      "description": "Horodatage UTC de génération du master.",
       "format": "date-time"
     },
-    "summary_stats": {
-      "$ref": "#/$defs/SummaryStats"
+    "summary": {
+      "$ref": "#/$defs/Summary"
     },
-    "products_catalog": {
+    "products": {
       "type": "object",
-      "description": "Dictionnaire de produits indexé par canonical_id ; les identifiants sont des clés dynamiques.",
+      "description": "Produits indexés par canonical_id.",
       "additionalProperties": {
         "$ref": "#/$defs/Product"
       }
     },
-    "alias_mappings": {
+    "product_aliases": {
       "type": "object",
-      "description": "Dictionnaire des règles d’alias ; les clés sont des canonical_id dans le fichier observé.",
+      "description": "Règles d’alias indexées par canonical_id.",
       "additionalProperties": {
-        "$ref": "#/$defs/AliasMapping"
+        "$ref": "#/$defs/ProductAlias"
       }
     },
-    "tickets_history": {
+    "receipts": {
       "type": "array",
+      "description": "Historique des tickets, dans l’ordre source.",
       "items": {
-        "$ref": "#/$defs/Ticket"
+        "$ref": "#/$defs/Receipt"
       }
     }
   },
   "required": [
     "schema_version",
     "generated_at",
-    "summary_stats",
-    "products_catalog",
-    "alias_mappings",
-    "tickets_history"
+    "summary",
+    "products",
+    "product_aliases",
+    "receipts"
   ],
   "additionalProperties": true,
   "$defs": {
-    "SummaryStats": {
+    "Summary": {
       "type": "object",
-      "description": "Récapitulatif déclaré à la racine de la base.",
+      "description": "Récapitulatif calculé depuis les tickets.",
       "properties": {
-        "total_tickets": {
+        "receipt_count": {
           "type": "integer",
           "description": "Nombre déclaré de tickets."
         },
-        "validated_tickets": {
+        "validated_receipt_count": {
           "type": "integer",
           "description": "Nombre déclaré de tickets validés."
         },
-        "total_ttc_before_discounts_eur": {
+        "gross_amount": {
           "type": "number",
           "description": "Somme déclarée des bruts, en euros."
         },
-        "total_discounts_ttc_eur": {
+        "discount_amount": {
           "type": "number",
           "description": "Somme déclarée des déductions, en euros."
         },
-        "total_ttc_paid_eur": {
+        "net_amount": {
           "type": "number",
           "description": "Somme déclarée des nets payés, en euros."
         },
-        "total_loyalty_cashback_ttc_eur": {
+        "loyalty_amount": {
           "type": "number",
           "description": "Somme déclarée de la fidélité acquise, en euros."
         }
       },
       "required": [
-        "total_tickets",
-        "validated_tickets",
-        "total_ttc_before_discounts_eur",
-        "total_discounts_ttc_eur",
-        "total_ttc_paid_eur",
-        "total_loyalty_cashback_ttc_eur"
+        "receipt_count",
+        "validated_receipt_count",
+        "gross_amount",
+        "discount_amount",
+        "net_amount",
+        "loyalty_amount"
       ],
       "additionalProperties": true
     },
     "Product": {
       "type": "object",
-      "description": "Produit canonique du référentiel.",
+      "description": "Produit canonique.",
       "properties": {
         "canonical_id": {
           "type": "string",
@@ -123,21 +108,23 @@
           "type": "string",
           "description": "Catégorie ou rayon du produit."
         },
-        "tier": {
+        "brand_type": {
           "type": "string",
-          "description": "Gamme du produit. Valeurs observées : NATIONAL, MDD, ARTISANAL, UNBRANDED."
+          "description": "Type de marque : NATIONAL, MDD, UNBRANDED ou ARTISANAL dans le master actuel."
         },
-        "default_unit": {
+        "unit": {
           "type": "string",
-          "description": "Unité de référence du produit. Valeurs observées : kg, L, u."
+          "description": "Unité normalisée de référence du produit.",
+          "enum": [
+            "kg",
+            "L",
+            "unit"
+          ]
         },
-        "unit_volume_or_weight": {
+        "quantity_per_item": {
           "type": "number",
-          "description": "Contenance ou nombre d’unités par quantité achetée ; nombre JSON, entier ou décimal."
-        },
-        "standard_measure": {
-          "type": "string",
-          "description": "Mesure standard ; identique à default_unit dans tous les produits observés."
+          "description": "Facteur de conversion par quantité achetée, dans l’unité du produit. Pour le vrac, généralement 1.",
+          "exclusiveMinimum": 0
         }
       },
       "required": [
@@ -145,73 +132,69 @@
         "group_id",
         "canonical_name",
         "category",
-        "tier",
-        "default_unit",
-        "unit_volume_or_weight",
-        "standard_measure"
+        "brand_type",
+        "unit",
+        "quantity_per_item"
       ],
       "additionalProperties": true
     },
-    "AliasMapping": {
-      "description": "Les huit champs descriptifs du produit sont répétés dans chaque règle observée, avec le motif et les libellés de caisse.",
-      "allOf": [
-        {
-          "$ref": "#/$defs/Product"
-        },
-        {
-          "type": "object",
-          "description": "Informations propres à une règle d’alias.",
-          "properties": {
-            "reason": {
-              "type": "string",
-              "description": "Motif du regroupement des libellés de caisse."
-            },
-            "raw_aliases": {
-              "type": "array",
-              "description": "Libellés bruts reconnus pour ce produit ; liste de chaînes.",
-              "items": {
-                "type": "string"
-              }
-            }
-          },
-          "required": [
-            "reason",
-            "raw_aliases"
-          ],
-          "additionalProperties": true
-        }
-      ]
-    },
-    "Ticket": {
+    "ProductAlias": {
       "type": "object",
-      "description": "Ticket et ses totaux déclarés.",
+      "description": "Règle d’alias sans duplication de la fiche produit.",
       "properties": {
-        "ticket_id": {
+        "canonical_id": {
+          "type": "string",
+          "description": "Référence produit, identique à la clé du dictionnaire."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Motif du regroupement."
+        },
+        "raw_aliases": {
+          "type": "array",
+          "description": "Libellés de caisse associés au produit.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "canonical_id",
+        "reason",
+        "raw_aliases"
+      ],
+      "additionalProperties": true
+    },
+    "Receipt": {
+      "type": "object",
+      "description": "Ticket et ses montants déclarés.",
+      "properties": {
+        "receipt_id": {
           "type": "integer",
           "description": "Identifiant du ticket dans ce fichier ; unique parmi les tickets observés."
         },
-        "enseigne": {
+        "store_brand": {
           "type": "string",
           "description": "Enseigne du ticket."
         },
-        "ville": {
+        "store_city": {
           "type": "string",
           "description": "Ville du magasin."
         },
-        "date": {
+        "purchase_date": {
           "type": "string",
           "description": "Date d’achat au format AAAA-MM-JJ.",
           "format": "date"
         },
-        "total_ttc_before_discounts": {
+        "gross_amount": {
           "type": "number",
           "description": "Brut déclaré du ticket, pouvant inclure des lignes annulées."
         },
-        "total_discounts_ttc": {
+        "discount_amount": {
           "type": "number",
           "description": "Déductions déclarées du ticket, pouvant inclure des annulations."
         },
-        "total_ttc_paid": {
+        "net_amount": {
           "type": "number",
           "description": "Net TTC déclaré comme payé."
         },
@@ -223,24 +206,29 @@
           "type": "array",
           "description": "Lignes du ticket, actives ou annulées.",
           "items": {
-            "$ref": "#/$defs/TicketLine"
+            "$ref": "#/$defs/ReceiptLine"
           }
+        },
+        "loyalty_amount": {
+          "type": "number",
+          "description": "Fidélité acquise du ticket ; somme des fidélités de ses lignes actives."
         }
       },
       "required": [
-        "ticket_id",
-        "enseigne",
-        "ville",
-        "date",
-        "total_ttc_before_discounts",
-        "total_discounts_ttc",
-        "total_ttc_paid",
+        "receipt_id",
+        "store_brand",
+        "store_city",
+        "purchase_date",
+        "gross_amount",
+        "discount_amount",
+        "net_amount",
         "status",
-        "items"
+        "items",
+        "loyalty_amount"
       ],
       "additionalProperties": true
     },
-    "TicketLine": {
+    "ReceiptLine": {
       "type": "object",
       "description": "Ligne d’achat ou d’annulation.",
       "properties": {
@@ -254,33 +242,40 @@
         },
         "canonical_id": {
           "type": "string",
-          "description": "Référence à products_catalog[canonical_id]."
+          "description": "Référence à products[canonical_id]."
         },
-        "qty": {
+        "quantity": {
           "type": "number",
-          "description": "Quantité achetée exprimée en articles/packs ou en poids selon le produit."
+          "description": "Quantité achetée : articles/packs, ou poids pour le vrac selon le mode de vente.",
+          "exclusiveMinimum": 0
         },
-        "weight_or_volume": {
+        "total_quantity": {
           "type": "number",
-          "description": "Quantité totale normalisée de la ligne dans unit_measure ; pas la taille d’un seul pack."
+          "description": "Quantité totale de la ligne dans unit ; pas la taille d’un seul pack.",
+          "exclusiveMinimum": 0
         },
-        "unit_measure": {
+        "unit": {
           "type": "string",
-          "description": "Unité de la quantité totale. Valeurs observées : kg, L, u."
+          "description": "Unité de la quantité totale normalisée.",
+          "enum": [
+            "kg",
+            "L",
+            "unit"
+          ]
         },
-        "unit_price_ttc_before_discount": {
+        "gross_price_per_item": {
           "type": "number",
-          "description": "Prix TTC avant remise applicable à la quantité achetée."
+          "description": "Prix brut multiplié par quantity ; distinct du prix par unité normalisée."
         },
-        "discount_amount_ttc": {
+        "discount_amount": {
           "type": "number",
           "description": "Déduction TTC portée par la ligne ; peut représenter une annulation."
         },
-        "line_total_ttc_after_discount": {
+        "net_amount": {
           "type": "number",
           "description": "Montant net TTC de la ligne ; un montant négatif est observé."
         },
-        "loyalty_cashback_amount_ttc": {
+        "loyalty_amount": {
           "type": "number",
           "description": "Fidélité acquise sur la ligne, distincte du net payé."
         },
@@ -288,27 +283,32 @@
           "type": "boolean",
           "description": "Indique une ligne annulée."
         },
-        "normalized_unit_price_ttc": {
+        "net_price_per_unit": {
           "type": [
             "number",
             "null"
           ],
-          "description": "Prix net par kg, litre ou unité. 142 nombres et un null, sur la ligne annulée ; le lien annulation/null n’est pas imposé comme règle universelle."
+          "description": "Prix net par kg, litre ou unité ; conserver la précision fournie et les valeurs nulles des annulations."
+        },
+        "gross_amount": {
+          "type": "number",
+          "description": "Brut TTC de la ligne : gross_price_per_item × quantity, arrondi au centime HALF_UP."
         }
       },
       "required": [
         "line_number",
         "raw_label",
         "canonical_id",
-        "qty",
-        "weight_or_volume",
-        "unit_measure",
-        "unit_price_ttc_before_discount",
-        "discount_amount_ttc",
-        "line_total_ttc_after_discount",
-        "loyalty_cashback_amount_ttc",
+        "quantity",
+        "total_quantity",
+        "unit",
+        "gross_price_per_item",
+        "discount_amount",
+        "net_amount",
+        "loyalty_amount",
         "is_voided",
-        "normalized_unit_price_ttc"
+        "net_price_per_unit",
+        "gross_amount"
       ],
       "additionalProperties": true
     }

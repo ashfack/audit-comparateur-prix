@@ -21,7 +21,7 @@ def test_http_loading_and_cache_busting(raw, monkeypatch):
     get = MagicMock(return_value=response(json.dumps(raw)))
     monkeypatch.setattr(source.requests, "get", get)
     result = source.fetch_master("https://example.test/exec?existing=1")
-    assert len(result["data"]["tickets_history"]) == 2
+    assert len(result["data"]["receipts"]) == 2
     assert "existing=1&t=" in get.call_args.args[0]
     assert get.call_args.kwargs["timeout"] == 10
 
@@ -32,7 +32,7 @@ def test_http_loading_and_cache_busting(raw, monkeypatch):
         ("{}", 403, "403"),
         ("<html>Login</html>", 200, "JSON"),
         ('{"error":"Accès refusé"}', 200, "Accès refusé"),
-        ("{}", 200, "tickets_history"),
+        ("{}", 200, "schema_version"),
     ],
 )
 def test_http_and_schema_errors(body, status, match, monkeypatch):

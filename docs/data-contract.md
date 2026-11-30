@@ -1,119 +1,105 @@
-# Contrat et règles de calcul
+# Contrat et règles de calcul v4
 
-La structure du fichier source est décrite dans le [modèle de données](data-model.md).
-Ce document précise son adaptation et les règles de calcul de l’application.
+## Version et source
 
-## Deux versions différentes
+L’application 2.1.0 accepte exclusivement `schema_version = "4.0_GROCERY_AUDIT"`.
+La v3 ou toute autre version déclenche une erreur explicite. Le
+[modèle de données](data-model.md) décrit les entités ; le
+[schéma JSON](grocery-audit.schema.json) formalise la structure du master complet.
 
-- `APP_VERSION` identifie la version de l’application Streamlit.
-- `schema_version` identifie le contrat du JSON. Cette livraison accepte
-  `3.3_STRICT_AUDIT_MASTER`. Une autre version doit être examinée et prise en charge
-  explicitement dans l’adaptateur et ses tests, pas simplement renommée dans le JSON.
+Google Apps Script reste l’unique source de l’interface. Sa réponse contient
+la base à la racine, sans enveloppe `data`. Un champ racine `error` indique un
+échec. `_fetch_log` peut ajouter des métadonnées de lecture.
+Les montants et prix sont implicitement en euros TTC.
 
-## Source et modèle interne
+## Normalisation et contrôles
 
-Le chargement attend la base directement à la racine de la réponse HTTP, sans
-emballage `data` supplémentaire. Un champ racine `error` est traité comme un échec.
+Les noms v4 sont utilisés de bout en bout, sans table de correspondance v3.
+`receipts` doit être un tableau ; chaque ticket contient un tableau `items`.
+`products` et `product_aliases` sont des dictionnaires, pas des listes.
+Leurs clés doivent correspondre à `canonical_id` et leurs identifiants être uniques.
+Les `receipt_id`, obligatoires, sont comparés après conversion en chaîne ;
+les `line_number` sont uniques dans leur ticket, avec position comme repli si absents.
+`purchase_date` doit être une date réelle au format AAAA-MM-JJ.
 
-| Champ | Règle |
-|---|---|
-| `tickets_history` | Tableau obligatoire, éventuellement vide |
-| `ticket_id` | Identifiant obligatoire, unique après conversion en chaîne |
-| `date` | Date réelle au format `AAAA-MM-JJ` |
-| `items` | Tableau obligatoire pour chaque ticket |
-| `canonical_id` | Obligatoire pour chaque ligne ; évite de regrouper des produits inconnus |
-| `line_number` / `line_no` | Unique dans un ticket ; position de la ligne si absent |
-| `is_voided` | Booléen ; les chaînes exactes `true`/`false` sont aussi reconnues ; absent = faux |
-| `products_catalog` | Objet indexé par ID ou tableau ; sert à enrichir les lignes |
-| `alias_mappings` | Objet ou tableau ; traçabilité affichée, pas moteur d’identification automatique |
+Les nombres JSON sont préférés. L’adaptateur accepte aussi des chaînes décimales
+simples, sans transformer un montant invalide en zéro. `is_voided` est un
+booléen ; les chaînes exactes true/false sont aussi reconnues, et l’absence vaut
+faux. Il s’agit de tolérances de lecture, pas d’une prise en charge du format v3.
+Les valeurs monétaires négatives sont conservées.
 
-Les nombres JSON sont préférés. Les chaînes décimales simples avec point ou virgule
-sont acceptées. Les montants mal formés ne deviennent jamais silencieusement zéro.
-Un produit absent du catalogue est signalé mais la ligne reste consultable si ses
-propres champs permettent de l’interpréter.
+Une référence produit manquante sur une ligne ou un alias déclenche une alerte.
+Une ligne reste consultable si ses propres champs permettent de l’interpréter.
+Les alias servent à la traçabilité, pas à réaffecter automatiquement des achats.
+Leurs métadonnées produit sont lues dans products, sans duplication dans la base.
+Les gammes, catégories et noms des lignes sont enrichis depuis le catalogue.
 
-L’adaptateur conserve les champs de la source et ajoute un format interne stable.
-Les vues ne doivent pas gérer elles-mêmes les noms alternatifs ci-dessous.
+## Quantités et prix
 
-| Source | Champ interne |
-|---|---|
-| `store_brand` / `enseigne` | `store_brand` |
-| `store_city` / `ville` | `store_city` |
-| `line_no` / `line_number` | `line_no` |
-| `norm_qty` / `weight_or_volume` | `norm_qty` |
-| `unit` / `unit_measure` | `unit` |
-| `gross_amount` / `line_total_ttc_before_discount` | `gross_amount` |
-| `discount_amount` / `discount_amount_ttc` | `discount_amount` |
-| `net_amount` / `line_total_ttc_after_discount` | `net_amount` |
-| `loyalty_amount` / `loyalty_cashback_amount_ttc` | `loyalty_amount` |
-| `gross_total` / `total_ttc_before_discounts` | `gross_total` du ticket |
-| `discount_total` / `total_discounts_ttc` | `discount_total` du ticket |
-| `net_paid` / `total_ttc_paid` | `net_paid` du ticket |
-| `loyalty_cashback` / `total_loyalty_cashback_ttc` | `loyalty_cashback` du ticket |
+`quantity` est la quantité achetée, en packs/articles ou en poids pour le vrac.
+`quantity_per_item` est le facteur du produit. `total_quantity` est la quantité
+**totale de la ligne** dans `unit`, qui vaut kg, L ou unit. Les anciennes valeurs
+source `u`, g ou mL ne sont pas converties implicitement.
+Ces quantités doivent être strictement positives.
 
-## Quantités et unités
+Exemple : deux packs de six bouteilles de 1 L donnent quantity = 2,
+quantity_per_item = 6, total_quantity = 12 et unit = L.
+Si la quantité totale manque, l’adaptateur utilise quantity × facteur du
+catalogue, ou quantity sans facteur. Une quantité totale explicite est prioritaire.
 
-`norm_qty` ou `weight_or_volume` représente la quantité **totale de la ligne**.
-Exemple : quatre packs de huit bouteilles de 1 L donnent `qty = 4` et
-`weight_or_volume = 32`, unité `L`. Le prix normalisé net est donc `net / 32`.
-
-Si cette quantité totale est absente, elle est déduite de `qty × facteur catalogue`.
-Sans facteur catalogue, `qty` sert de quantité normalisée. Les quantités doivent
-être strictement positives. Les unités internes autorisées sont `kg`, `L`, `unit`.
-`u` et `unit` deviennent toutes deux `unit`. Les grammes et millilitres ne sont pas
-convertis implicitement : une adaptation explicite est nécessaire pour les accepter.
+`gross_price_per_item` multiplie quantity ; ce n’est pas nécessairement un prix
+par kg/L/unité. Le brut explicite de la ligne est prioritaire sur ce calcul.
+`net_price_per_unit` est le prix net par quantité normalisée. Il conserve sa
+précision ; un écart supérieur à 0,001 avec net_amount / total_quantity est
+signalé sur une ligne active. S’il manque ou vaut null sur une ligne active,
+il est calculé. Un prix null sur une ligne annulée reste null.
 
 ## Montants et rapprochements
 
-Les sommes monétaires utilisent des centimes entiers. Les prix normalisés conservent
-leur précision propre, puis sont arrondis à trois décimales dans le comparateur.
-Cet arrondi utilise la valeur flottante binaire exacte afin de conserver le résultat
-de `toFixed(3)` en JavaScript (par exemple 4,7375 → 4,737).
+Les quatre champs partagés par les lignes et tickets sont gross_amount,
+discount_amount, net_amount et loyalty_amount. Ils représentent respectivement
+le brut, les déductions, le net payé et la fidélité acquise.
 
-- Brut de ligne : valeur explicite, sinon prix brut × quantité achetée, sinon net + remise.
-- Net de ligne : valeur explicite, sinon brut − remise.
-- Remise et fidélité absentes : zéro.
-- Totaux du ticket absents : somme des lignes actives.
-- Prix normalisé absent : net de ligne / quantité totale.
-- Un prix normalisé fourni reste affiché ; un écart supérieur à 0,001 avec le calcul est signalé.
-- Les rapprochements monétaires signalent les écarts supérieurs à un centime.
+Les sommes monétaires utilisent des centimes entiers avec arrondi HALF_UP.
+Les prix comparés sont arrondis à trois décimales selon le comportement binaire
+historique de JavaScript, notamment 4,7375 → 4,737.
 
-Les contrôles ne corrigent pas arbitrairement les montants fournis par la source.
+- Brut de ligne : explicite, sinon gross_price_per_item × quantity, sinon net + déduction.
+- Net de ligne : explicite, sinon brut − déduction.
+- Déduction et fidélité absentes sur une ligne : zéro.
+- Montants de ticket absents, dont fidélité : somme des lignes actives.
+- summary : contrôlé contre les montants déclarés des tickets, sans réécriture.
+- receipt_count et validated_receipt_count : contrôlés contre les tickets chargés.
+- Les écarts monétaires strictement supérieurs à un centime sont signalés.
 
-## Annulations et base des KPI
+La normalisation ne réécrit pas les montants explicites pour masquer un écart.
+Les totaux du summary sont un récapitulatif ; ils ne pilotent pas les calculs des vues.
 
-Une ligne `is_voided = true` reste visible dans le détail, mais est exclue des
-observations du comparateur et des graphiques par catégorie ou gamme.
+## Annulations et indicateurs
 
-Les **filtres d’enseigne et de mois sélectionnent des tickets entiers** : leurs
-KPI conservent les totaux déclarés. Les filtres de catégorie ou de gamme sélectionnent
-des lignes : les KPI sont alors recalculés à partir des lignes actives retenues.
-La base utilisée est indiquée au-dessus des écrans.
+Les lignes annulées restent visibles dans les tickets. Elles sont exclues des
+observations de prix et des graphiques par catégorie/gamme.
 
-Exemple du ticket 7 de la base fournie pour validation : une mangue annulée à
-3,49 € apparaît pour 3,49 € dans le brut et dans les déductions, avec un net nul.
-La source déclare 28,51 € de brut et 5,12 € de déductions ; les lignes actives font
-25,02 € et 1,63 €. Les deux bases donnent **23,39 € de net**.
-Le contrôle `VOIDED_INCLUDED` explique cet écart comme une information. Les écarts
-non expliqués par les annulations déclenchent une alerte de rapprochement.
+Les filtres d’enseigne et de mois sélectionnent des tickets entiers ; leurs
+indicateurs utilisent les montants déclarés, qui peuvent inclure des annulations
+dans le brut et les déductions. Les filtres de catégorie et de gamme recalculent
+les indicateurs depuis les lignes actives retenues. La base est indiquée à l’écran.
 
-L’interface utilise « Déductions déclarées », car la source peut compter les
-annulations dans ses remises. Le coût après fidélité est `net payé − fidélité acquise` :
-il suppose que les avantages futurs seront effectivement utilisés. Les formules
-sont conservées ; les libellés sont explicités dans la version Streamlit.
+Si l’écart entre le ticket et ses lignes actives est expliqué par ses lignes
+annulées, le contrôle VOIDED_INCLUDED est informatif. Sinon, une alerte est
+émise. La démo contient ce cas : pain annulé, brut et déduction de 2 €, net nul.
+Les annulations ne sont pas présentées comme des économies commerciales.
+La fidélité acquise est un avantage futur, distinct du net réellement payé.
 
 ## Comparaison des prix
 
-Le regroupement utilise `canonical_id` et l’unité normalisée. `group_id` sert à
-l’affichage et à la recherche ; il ne fusionne pas des produits différents.
-Les observations sont des **lignes d’achat historiques**, pas des prix actuels.
+Le regroupement utilise canonical_id et unit. group_id facilite l’affichage
+et la recherche, sans fusionner des produits. Les observations sont des lignes
+d’achat historiques, pas des prix actuels. Deux promotions différentes sur un
+même produit dans un ticket restent deux observations.
 
-- Net : prix normalisé net fourni ou calculé.
-- Brut : brut de ligne / quantité normalisée.
-- Après fidélité : max(0, net − fidélité acquise) / quantité normalisée.
-- Écart : `(prix max − prix min) / prix min × 100` ; zéro si le minimum est nul.
-- « Plusieurs achats » : plusieurs lignes, y compris dans une seule enseigne ou un même ticket.
-
-Une promotion portée sur un seul des deux paquets identiques produit donc deux
-observations différentes. La moyenne de panier et la comparaison limitée à plusieurs
-enseignes sont des évolutions métier séparées, non introduites dans cette livraison.
+- Net : net_price_per_unit fourni ou calculé.
+- Brut : gross_amount / total_quantity.
+- Après fidélité : max(0, net_amount − loyalty_amount) / total_quantity.
+- Écart : (prix max − prix min) / prix min × 100 ; zéro si le minimum est nul ou négatif.
+- Plusieurs achats : plusieurs lignes, même dans une seule enseigne ou un ticket.
