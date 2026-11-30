@@ -2,7 +2,7 @@
 
 ## Deux versions différentes
 
-- `APP_VERSION` identifie le code publié dans Google Sites.
+- `APP_VERSION` identifie la version de l’application Streamlit.
 - `schema_version` identifie le contrat du JSON. Cette livraison accepte
   `3.3_STRICT_AUDIT_MASTER`. Une autre version doit être examinée et prise en charge
   explicitement dans l’adaptateur et ses tests, pas simplement renommée dans le JSON.
@@ -64,6 +64,8 @@ convertis implicitement : une adaptation explicite est nécessaire pour les acce
 
 Les sommes monétaires utilisent des centimes entiers. Les prix normalisés conservent
 leur précision propre, puis sont arrondis à trois décimales dans le comparateur.
+Cet arrondi utilise la valeur flottante binaire exacte afin de conserver le résultat
+de `toFixed(3)` en JavaScript (par exemple 4,7375 → 4,737).
 
 - Brut de ligne : valeur explicite, sinon prix brut × quantité achetée, sinon net + remise.
 - Net de ligne : valeur explicite, sinon brut − remise.
@@ -93,11 +95,10 @@ La source déclare 28,51 € de brut et 5,12 € de déductions ; les lignes act
 Le contrôle `VOIDED_INCLUDED` explique cet écart comme une information. Les écarts
 non expliqués par les annulations déclenchent une alerte de rapprochement.
 
-Le terme « Remises » dans l’écran reprend les déductions déclarées de la source :
-elles peuvent comprendre des annulations. De même, « Économie globale » additionne
-les déductions et la fidélité acquise. **Ces libellés et formules historiques sont
-conservés dans cette refonte technique** ; ils ne prouvent pas une économie commerciale.
-Le coût après fidélité suppose que les avantages acquis seront effectivement utilisés.
+L’interface utilise « Déductions déclarées », car la source peut compter les
+annulations dans ses remises. Le coût après fidélité est `net payé − fidélité acquise` :
+il suppose que les avantages futurs seront effectivement utilisés. Les formules
+sont conservées ; les libellés sont explicités dans la version Streamlit.
 
 ## Comparaison des prix
 

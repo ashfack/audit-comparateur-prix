@@ -1,206 +1,160 @@
-# Audit des tickets — Google Sites
+# Audit des courses — Streamlit
 
-Application de consultation des tickets et de comparaison des prix unitaires.
-**Google Apps Script est l’unique source de données.** Il n’existe aucun import
-manuel, cache persistant ou jeu de données de secours dans la page publiée.
-Chaque ouverture ou actualisation recharge Apps Script.
+Application personnelle en français pour consulter les tickets, contrôler les
+montants et comparer les prix au kilo, au litre ou à l’unité.
 
-Les sources sont séparées pour faciliter les modifications. La livraison reste
-**un seul fichier HTML**, à copier dans le bloc d’intégration Google Sites.
-Ce projet est indépendant de l’application Bank Analysis. Il est installé dans `perso-ia/grocery-audit/`.
+**Google Apps Script reste l’unique source de données.** Pas d’import manuel, de
+fichier de secours ni de cache partagé entre utilisateurs. Les données sont
+chargées à l’ouverture d’une session puis au clic sur **Actualiser Drive**.
+Les changements de filtres et les recherches réutilisent la session courante.
 
-## Utilisation immédiate dans Google Sites
+## Démarrer en local
 
-1. Ouvrir `dist/audit-tickets.html` dans un éditeur de texte.
-2. Copier **tout le contenu**.
-3. Dans Google Sites, utiliser **Insérer → Intégrer → Intégrer du code**.
-4. Remplacer le contenu du bloc existant, prévisualiser puis publier le site.
-5. Vérifier le badge « Application 1.2.0 », « Drive OK », les totaux et le filtre à l’unité.
-
-Il n’y a pas d’assets locaux supplémentaires à héberger. La page conserve les
-services externes de la version initiale : Tailwind pour les utilitaires CSS,
-Chart.js 4.4.3 pour les graphiques et Google Fonts pour les polices. Elle nécessite
-aussi l’accès réseau à Apps Script. **Un HTML unique ne signifie pas un fonctionnement hors ligne.**
-La compilation locale de Tailwind et l’intégration des bibliothèques pourront faire
-l’objet d’une évolution distincte ; cette livraison conserve le fonctionnement visuel existant.
-
-Le JSON personnel utilisé pour la vérification n’est inclus ni dans le projet ni
-dans le HTML. Seule l’URL de déploiement Apps Script est configurée dans la page.
-Cette URL est visible par tout visiteur : les droits sur les données restent à gérer côté Apps Script.
-
-## Modifier et générer
-
-Prérequis : **Node.js 22 ou plus récent**. Aucune installation npm n’est nécessaire
-pour générer, tester ou contrôler un JSON.
-
-Depuis ce dossier :
+Python 3.12 :
 
 ```bash
-node --test tests/*.test.js
-node build.mjs
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+streamlit run app.py
 ```
 
-Équivalent si `npm` utilise la bonne version de Node :
+Ouvrir `http://localhost:8501`. L’application lit alors le véritable Apps Script.
+L’URL actuelle est dans `src/grocery_audit/config.py`. Pour utiliser un autre déploiement :
 
 ```bash
-npm run check
+export APPS_SCRIPT_URL='https://script.google.com/macros/s/VOTRE_DEPLOIEMENT/exec'
+streamlit run app.py
 ```
 
-Sur le poste utilisé pour cette livraison, `node` dans le PATH pointait sur une ancienne
-version. Les vérifications ont utilisé `/opt/homebrew/bin/node` (v25.6.1).
+Le réglage est lu au démarrage du processus. L’Apps Script doit renvoyer directement
+la base JSON v3, accessible depuis le serveur qui héberge Streamlit.
+Aucun fichier JSON personnel n’est nécessaire dans le dépôt.
 
-**Ne pas modifier `dist/audit-tickets.html` directement** : la génération écrase ce
-fichier. Le fichier `audit-tickets.html` du dossier parent est l’ancienne correction
-ponctuelle ; le livrable de ce projet est celui de `grocery-audit/dist/`.
+## Les quatre vues
 
-Pour une prévisualisation locale du fichier généré :
+- **Tableau de bord** : six indicateurs, catégories, enseignes, chronologie, gammes et synthèse des enseignes.
+- **Comparateur** : modes brut/net/après fidélité, filtres d’unité, recherche, écarts et détail des observations.
+- **Tickets** : recherche, dépliage global, montants et lignes annulées explicitement indiquées.
+- **Catalogue et alias** : référentiel, recherche et règles d’alias.
 
-```bash
-python3 -m http.server 8765 --bind 127.0.0.1 --directory dist
-```
+Le CSV contient les lignes actives des filtres globaux. Une recherche propre à un
+onglet ne modifie pas ce périmètre. Le JSON exporté est la réponse originale reçue
+d’Apps Script, sans ajout des champs normalisés de l’interface.
 
-Ouvrir ensuite `http://127.0.0.1:8765/audit-tickets.html`. Cette prévisualisation
-appelle le véritable Apps Script. La compatibilité des droits, des redirections et
-du contexte d’intégration doit aussi être vérifiée dans l’aperçu Google Sites.
+Les montants restent ceux de la version précédente. Les libellés précisent les
+**déductions déclarées** et la **fidélité acquise**, pour éviter de présenter une
+annulation comme une économie ou la fidélité future comme un paiement déjà récupéré.
 
-## Où intervenir ?
+## Reprendre le code
 
-| Besoin | Fichier |
+| Fichier | Responsabilité |
 |---|---|
-| Changer l’URL Apps Script ou le délai maximal | `src/config.js` |
-| Modifier le HTML, les textes ou l’ordre des écrans | `src/page.html` |
-| Modifier le style propre à la page | `src/styles.css` |
-| Adapter un champ du JSON ou ajouter un contrôle | `src/data.js` |
-| Modifier une formule, le filtrage ou le comparateur | `src/calculations.js` |
-| Modifier l’état des filtres et sa remise en cohérence | `src/state.js` |
-| Modifier les formats de nombres, dates et libellés | `src/format.js` |
-| Modifier les filtres globaux | `src/views/controls.js` (`GLOBAL_FILTERS`) |
-| Modifier une icône | `src/views/icons.js` (`ICON_PATHS`) |
-| Modifier les en-têtes, cellules, badges, alias ou cartes des graphiques communs | `src/views/components.js` |
-| Modifier les options et séries des graphiques | `src/views/charts.js` |
-| Modifier un écran | `src/views/dashboard.js`, `comparator.js`, `tickets.js`, `catalog.js` |
-| Modifier l’enchaînement, les événements ou le chargement | `src/app.js` |
-| Modifier les exports | `src/exports.js` |
-| Modifier les notifications ou les métadonnées | `src/ui.js` |
-| Modifier l’assemblage du fichier final | `build.mjs` |
+| `app.py` | Point d’entrée minimal pour lancer Streamlit |
+| `src/grocery_audit/app.py` | Démarrage, chargement de session, erreurs, exports et quatre onglets |
+| `src/grocery_audit/config.py` | Version, schéma, URL Apps Script et délai réseau |
+| `src/grocery_audit/data.py` | Adaptation des champs JSON et contrôles de cohérence |
+| `src/grocery_audit/analysis.py` | Filtrage, totaux, agrégations et prix comparés ; aucun accès réseau ou Streamlit |
+| `src/grocery_audit/source.py` | Lecture HTTP, renouvellement de session et export CSV |
+| `src/grocery_audit/views.py` | Widgets, tableaux, graphiques et formats d’affichage natifs |
+| `src/grocery_audit/__main__.py` | Contrôle développeur d’un fichier local, hors interface publiée |
+| `.streamlit/config.toml` | Thème et options Streamlit |
 
-Le point d’entrée `startApp()` reçoit un client Drive ; les calculs reçoivent leurs
-données en arguments et ne consultent ni le DOM ni le réseau. Les vues ne lisent
-que le format normalisé. Les dépendances sont explicites via les imports ESM.
-La documentation métier détaillée est dans [`docs/data-contract.md`](docs/data-contract.md).
+Pour changer un calcul, intervenir dans `analysis.py` et son test. Pour afficher
+un nouveau champ, compléter `LABELS` et la liste de colonnes de la vue dans `views.py`.
+Le composant `table()` partage les configurations des colonnes monétaires.
 
-## Contrôles et comportement en erreur
+Le projet suit une structure Python `src/` : `pip install -r requirements.txt`
+installe le package en mode éditable. Les changements de code sont directement
+pris en compte ; aucun ajout manuel à `sys.path` ou `PYTHONPATH` n’est nécessaire.
+Les dépendances et leurs versions sont définies une seule fois dans `pyproject.toml`.
+`requirements-dev.txt` installe aussi les outils de test via l’extra `dev`.
 
-- Une seule lecture Drive à la fois ; boutons de synchronisation désactivés pendant la lecture.
-- Délai maximal de 20 secondes, incluant la lecture du corps JSON.
-- Échec réseau, HTTP, JSON ou schéma : erreur visible, données précédentes retirées,
-  exports désactivés, bouton de nouvelle tentative. Aucun retour silencieux à une autre source.
-- Formats et valeurs nécessaires invalides : erreur avec ticket et ligne.
-- Écarts de montants, prix normalisés incohérents ou produits absents : panneau de contrôles visible.
-- Une vue en erreur n’empêche pas les autres de se rafraîchir.
-- Chart.js indisponible : les tableaux et KPI restent consultables et un message explique l’absence des graphiques.
-- Les mois, enseignes, catégories et gammes viennent des données ; un filtre disparu est réinitialisé.
-- Le JSON exporté est la réponse originale de Drive ; le CSV contient les lignes actives du périmètre global.
-  La recherche locale d’un écran ne modifie pas le périmètre de cet export CSV.
+```text
+app.py                       Point d’entrée Streamlit
+src/grocery_audit/
+  app.py                     Composition et session
+  analysis.py                Calculs
+  data.py                    Normalisation et contrôles
+  source.py                  Lecture Drive et export
+  views.py                   Interface native
+  config.py                  Paramètres
+  __main__.py                Diagnostic CLI
+tests/
+pyproject.toml               Package et dépendances
+```
 
-## Tests et contrôle d’un vrai fichier
+Le contrat détaillé et les exemples d’annulation restent dans
+[`docs/data-contract.md`](docs/data-contract.md). Les tests et le relevé des
+vérifications sont décrits dans [`docs/validation.md`](docs/validation.md).
+
+## État et erreurs
+
+Chaque navigateur dispose de son propre instantané dans `st.session_state`.
+Il disparaît avec la session ; un nouveau chargement de page ouvre une lecture Drive.
+Il n’est écrit ni sur disque ni dans un cache global.
+
+Une actualisation retire l’ancien instantané **avant** la requête. En cas de panne,
+la page affiche l’erreur et un bouton Réessayer ; les anciens montants et les exports
+ne restent pas affichés. Les réponses tardives ne sont jamais affectées à la session.
+Le délai total de lecture est de 20 secondes, avec un délai réseau par opération
+de 10 secondes. Une opération déjà partie peut finir en arrière-plan après l’échéance ;
+son résultat est ignoré. La normalisation s’effectue ensuite sans appel réseau.
+
+Les filtres dont les valeurs disparaissent après actualisation sont réinitialisés.
+Les écarts de rapprochement sont visibles et ne réécrivent pas les montants source.
+Les périodes vides et les filtres sans ligne active sont pris en charge.
+
+## Tests
 
 ```bash
-node --test tests/*.test.js
-node audit-data.mjs /chemin/vers/master.json
+python -m pip install -r requirements-dev.txt
+ruff check .
+ruff format --check .
+python -m pytest -q
 ```
 
-Les 30 tests automatisés utilisent des données fictives et aucun service distant.
-Ils couvrent notamment les packs multiples, les unités `u`/`unit`, les annulations,
-les filtres, les formats incorrects, les rapprochements, les exports et le client réseau.
-Le contrôle CLI ne réécrit jamais le JSON et ne l’envoie à aucun service.
-La génération est déterministe : mêmes sources, même HTML.
+Les tests sont hors ligne et utilisent un jeu de données fictif. Ils couvrent
+notamment les packs multiples, `u`/`unit`, annulations, montants, erreurs HTTP,
+délai de lecture, export et interactions via `streamlit.testing.v1.AppTest`.
 
-Un contrôle navigateur facultatif est fourni dans `tests/browser-smoke.mjs`.
-Il utilise une installation existante de Playwright et de Chromium, ou un Chrome
-indiqué par `CHROME_PATH`. Il ne fait **aucun appel au vrai Apps Script** : sa
-réponse HTTP est remplacée par le fichier local choisi pour le test.
+`tests/fixtures/legacy-results.json` contient les résultats de l’ancienne version
+JavaScript sur le jeu fictif : normalisation, huit périmètres et trente combinaisons
+du comparateur. Ces résultats évitent d’imposer Node.js pour vérifier la migration.
+Les données personnelles et les captures restent hors du dépôt.
+
+Pour contrôler un vrai fichier local, sans le modifier ni le transmettre :
 
 ```bash
-node tests/browser-smoke.mjs
-node tests/browser-smoke.mjs /chemin/vers/master.json
+python -m grocery_audit /chemin/vers/master.json
 ```
 
-Si Playwright n’est pas installé dans ce projet, `PLAYWRIGHT_MODULE` peut désigner
-le chemin absolu de son module ESM existant. `CHROME_PATH` peut désigner l’exécutable
-de Chrome. Les captures générées dans `artifacts/` restent locales et ne doivent pas
-être partagées si elles contiennent des données personnelles.
+Ce diagnostic développeur n’ajoute aucune fonctionnalité d’import dans l’application.
 
-Ce contrôle vérifie le HTML assemblé dans une iframe, les onglets, le filtre à
-l’unité, le dépliage, l’export du JSON original et le cycle échec/nouvelle tentative.
-Il prend également des captures aux largeurs de 1440 et 390 pixels. Une iframe
-locale ne remplace pas la vérification finale dans Google Sites.
+## Déploiement sur Streamlit Community Cloud
 
-Le relevé de vérification de cette livraison est dans [`docs/validation.md`](docs/validation.md).
+Une fois les modifications publiées sur GitHub :
 
-## Réduction des répétitions (version 1.2.0)
+1. Connecter Streamlit Community Cloud à GitHub.
+2. Sélectionner le dépôt `ashfack/audit-comparateur-prix` et la branche à déployer.
+3. Choisir `app.py` à la racine comme fichier d’entrée.
+4. Utiliser Python 3.12 dans les paramètres avancés, puis lancer le déploiement.
 
-Chaque tableau déclare maintenant ses colonnes une seule fois dans sa vue : cette
-liste définit les titres, l’ordre, l’alignement et le contenu des cellules.
-`tableHead()` et `tableRows()` utilisent la même liste, y compris le nombre de
-colonnes du message vide. Exemple :
+`requirements.txt` installe le package situé dans `src/` et ses dépendances depuis
+`pyproject.toml`. Le thème est défini dans `.streamlit/config.toml`.
+Aucun fichier JSON personnel n’est à publier : le serveur lit directement Apps Script.
+Le déploiement n’a pas encore été créé.
 
-```js
-const columns = [
-  column('Produit', 'canonical_name'),
-  column('Quantité', 'norm_qty', { align: 'right' }),
-];
-document.getElementById('head').innerHTML = tableHead(columns);
-document.getElementById('body').innerHTML = tableRows(items, columns);
-```
+[Documentation Streamlit Community Cloud](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy)
 
-`column()` échappe les valeurs texte automatiquement. Les cellules composées
-utilisent explicitement l’option `render`, dont le HTML est écrit dans la vue avec
-les données échappées via `escapeHtml()`. `amountColumns()` fournit les quatre
-colonnes monétaires communes (brut, remise, net, fidélité) ; ses options préservent
-les libellés et signes propres au détail du ticket.
+## Ancienne page Google Sites
 
-Les filtres se définissent dans `GLOBAL_FILTERS` (`src/views/controls.js`) : une
-entrée contient la clé dans l’état, l’identifiant HTML, le libellé et l’option globale.
-Le même composant construit les champs, remplit leurs options, branche leurs
-événements et les réinitialise. Les icônes sont centralisées dans `ICON_PATHS`
-(`src/views/icons.js`). Les recherches de tickets et de catalogue partagent
-`matchesSearch()` (`src/format.js`).
-
-Les quatre graphiques partagent leurs options, leurs infobulles monétaires et la
-gestion de leurs instances. Les cartes des graphiques sont décrites dans
-`DASHBOARD_PANELS` (`src/views/components.js`). Les libellés et couleurs des gammes
-sont définis dans `TIER_STYLES` (`src/format.js`). Le graphique et le tableau des
-enseignes utilisent la même agrégation (`summarizeStores` dans `src/calculations.js`).
-
-Mesure du HTML assemblé, sans minification :
-
-| Version | Lignes | Octets |
-|---|---:|---:|
-| 1.0.0 | 1 888 | 99 901 |
-| 1.1.0 | 1 797 | 95 582 |
-| 1.2.0 | 1 710 | 90 764 |
-
-La comparaison avec la livraison 1.1.0 a vérifié 16 scénarios navigateur : valeurs,
-tableaux, recherches, graphiques et infobulles conservés. Elle peut être rejouée
-si un ancien HTML est disponible :
+La version 1.2.0 HTML/JavaScript reste dans l’historique Git, au commit initial
+`88452e9`. Elle n’est pas conservée comme une seconde application à maintenir.
 
 ```bash
-node tests/browser-parity.mjs /chemin/vers/ancien.html /chemin/vers/master.json
+git show 88452e9:dist/audit-tickets.html > /tmp/audit-google-sites.html
 ```
 
-Ce contrôle utilise la même installation facultative de Playwright que le test
-navigateur précédent. Il ne publie rien et simule la réponse du service Apps Script.
-
-## Ajouter une évolution
-
-1. Modifier les sources concernées et les règles documentées si nécessaire.
-2. Ajouter un test si une règle métier, un contrat ou un traitement d’erreur change.
-3. Exécuter les tests, puis générer le HTML.
-4. Incrémenter `APP_VERSION` dans `src/config.js` et la version de `package.json` pour une livraison.
-5. Copier le HTML généré dans Google Sites et vérifier l’aperçu avant publication.
-
-Le petit assembleur accepte les imports locaux nommés sur une seule ligne et les
-exports nommés de fonctions, classes et constantes. Un nouveau module doit être
-ajouté dans `SOURCE_FILES` de `build.mjs`, après ses dépendances. Les syntaxes non
-prises en charge font échouer la génération explicitement.
+Il n’y a plus d’assemblage de HTML, de gestion manuelle du DOM, ni de dépendance
+Node.js pour lancer ou tester la version Streamlit.
