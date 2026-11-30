@@ -1,0 +1,52 @@
+/* Bandeau d’accueil : les sélecteurs sont limités à ce conteneur. */
+.st-key-audit-header {
+    background: #0f172d;
+    border: 1px solid #1e3047;
+    border-radius: 0.75rem;
+    padding: 0.8rem 1.25rem;
+    margin-bottom: 1rem;
+}
+
+.st-key-audit-header h1 {
+    color: #ffffff;
+    padding: 0;
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+
+.st-key-audit-header [data-testid="stCaptionContainer"] {
+    color: #b6c6d9;
+}
+
+.st-key-audit-header button[kind="primary"] {
+    background: #059669;
+    border-color: #059669;
+    color: #ffffff;
+}
+
+.st-key-audit-header button[kind="primary"]:hover {
+    background: #047857;
+    border-color: #34d399;
+    color: #ffffff;
+}
+
+/* Tableau des tickets : styles limités au composant audit-ticket-table. */
+.audit-table-wrap { overflow-x: auto; border: 1px solid #dce5ee; border-radius: 0.5rem; }
+.audit-ticket-table { border-collapse: collapse; width: 100%; min-width: 860px; background: white; color: #17243b; font-size: 0.9rem; }
+.audit-ticket-table th { background: #f3f6f9; color: #60728a; font-size: 0.75rem; text-transform: uppercase; text-align: left; letter-spacing: 0.02em; }
+.audit-ticket-table th, .audit-ticket-table td { padding: 0.8rem 0.75rem; border-bottom: 1px solid #e8eef4; vertical-align: middle; }
+.audit-ticket-table tbody tr:last-child td { border-bottom: 0; }
+.audit-number { color: #90a2b8; }
+.audit-label { display: inline-block; background: #eef2f6; border: 1px solid #dce5ee; border-radius: 0.3rem; padding: 0.2rem 0.35rem; font-family: monospace; font-size: 0.8rem; }
+.audit-product { display: block; margin-top: 0.3rem; }
+.audit-badge, .audit-void { display: inline-block; border-radius: 0.25rem; padding: 0.1rem 0.35rem; margin-top: 0.3rem; border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155; font-size: 0.7rem; font-weight: 700; }
+.audit-badge.artisan { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.audit-badge.mdd { background: #eff6ff; border-color: #93c5fd; color: #1e40af; }
+.audit-badge.national { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+.audit-void { margin-left: 0.3rem; background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.audit-cancelled { background: #fff8f8; }
+.audit-amount { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.audit-subtle { display: block; color: #64748b; font-size: 0.75rem; }
+.audit-discount { color: #047857; }
+.audit-net { font-weight: 700; }
+.audit-price { color: #065f46; background: #f1fbf6; font-weight: 700; }

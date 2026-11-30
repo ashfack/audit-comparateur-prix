@@ -5,6 +5,7 @@ import streamlit as st
 from grocery_audit.analysis import select_data
 from grocery_audit.config import APP_VERSION, SCHEMA_VERSION
 from grocery_audit.source import load_session
+from grocery_audit.style import apply_style
 from grocery_audit.views.catalog import catalog_view
 from grocery_audit.views.comparator import comparator_view
 from grocery_audit.views.dashboard import dashboard_view
@@ -14,12 +15,16 @@ from grocery_audit.views.tickets import tickets_view
 
 def main():
     st.set_page_config(page_title="Audit des courses", page_icon="🧾", layout="wide")
-    st.title("Audit des courses et comparateur de prix")
-    st.caption(f"Application {APP_VERSION} · Schéma {SCHEMA_VERSION} · Source unique : Google Apps Script")
+    apply_style()
+    with st.container(key="audit-header"):
+        st.title("Audit des courses et comparateur de prix")
+        st.caption(
+            f"Application {APP_VERSION} · Schéma {SCHEMA_VERSION} · Source unique : Google Apps Script"
+        )
+        refresh = st.button("Actualiser Drive", key="refresh", type="primary")
     snapshot = st.session_state.get("snapshot")
     if snapshot and snapshot["data"].get("schema_version") != SCHEMA_VERSION:
         st.session_state.pop("source_error", None)
-    refresh = st.button("Actualiser Drive", key="refresh", type="primary")
     if refresh or "source_error" not in st.session_state:
         with st.spinner("Lecture et contrôle des données Drive…"):
             load_session(st.session_state)

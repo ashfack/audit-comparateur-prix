@@ -7,3 +7,11 @@ gatherUsageStats = false
 [theme]
 base = "light"
 primaryColor = "#059669"
+backgroundColor = "#f5f8fb"
+secondaryBackgroundColor = "#edf2f7"
+textColor = "#14213a"
+font = "sans serif"
+baseRadius = "0.5rem"
+showWidgetBorder = true
+dataframeHeaderBackgroundColor = "#edf2f7"
+dataframeHeaderTextColor = "#526681"

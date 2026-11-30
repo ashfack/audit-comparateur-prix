@@ -97,7 +97,7 @@ def test_empty_dataset_and_no_matching_lines(raw, monkeypatch):
     at.selectbox(key="filter_category").select("Fruits").run()
     assert not at.exception
     assert at.metric[3].value == "0,00 €"
-    assert frame(at, "line_status")["line_status"].tolist() == ["ANNULÉ"]
+    assert any("ANNULÉ" in element.value for element in at.get("html"))
     empty = dict(raw, receipts=[])
     at = app(monkeypatch, Mock(return_value=snapshot(empty)))
     assert not at.exception

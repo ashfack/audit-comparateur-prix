@@ -3,24 +3,8 @@
 import streamlit as st
 
 from grocery_audit.analysis import matches
-from grocery_audit.views.common import date_fr, euro, metric_cards, table
-
-ITEM_FIELDS = [
-    "line_number",
-    "line_status",
-    "raw_label",
-    "canonical_name",
-    "category",
-    "brand_type",
-    "quantity",
-    "total_quantity",
-    "unit",
-    "gross_amount",
-    "discount_amount",
-    "net_amount",
-    "loyalty_amount",
-    "net_price_per_unit",
-]
+from grocery_audit.ticket_table import ticket_table
+from grocery_audit.views.common import date_fr, euro, metric_cards
 
 
 def tickets_view(tickets):
@@ -76,8 +60,4 @@ def tickets_view(tickets):
             )
             if ticket.get("notes"):
                 st.text(ticket["notes"])
-            rows = [
-                {**item, "line_status": "ANNULÉ" if item["is_voided"] else "Actif"}
-                for item in ticket["filtered_items"]
-            ]
-            table(rows, ITEM_FIELDS, "items_" + tid)
+            ticket_table(ticket["filtered_items"])
