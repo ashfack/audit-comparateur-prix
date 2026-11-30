@@ -4,7 +4,6 @@ import pytest
 
 from grocery_audit.analysis import DEFAULT_FILTERS, cents, compare_prices, dashboard, money_sum, select_data
 from grocery_audit.data import DataError, normalize_master
-from grocery_audit.source import export_csv
 
 
 def test_money_rounding():
@@ -115,21 +114,15 @@ def test_active_units_and_incompatible_measurements(raw):
     assert len(compare_prices(data, [base, dict(base, unit="kg")])) == 2
 
 
-def test_cancelled_line_is_not_csv_or_comparison_data(raw):
+def test_cancelled_line_is_not_comparison_data(raw):
     data, issues = normalize_master(raw)
     tickets, items, _ = select_data(data, dict(DEFAULT_FILTERS, store="Magasin B"))
     assert len(items) == 2
     assert tickets[0]["filtered_gross"] == 6.67
     assert tickets[0]["filtered_discount"] == 4.29
     assert dashboard(tickets)["totalNet"] == 2.38
-    assert "FRUIT" not in export_csv(items).decode("utf-8-sig")
+    assert all(item["canonical_id"] != "FRUIT" for item in items)
     assert {issue["code"] for issue in issues} == {"VOIDED_INCLUDED"}
-
-
-def test_csv_quotes_and_formula_strings():
-    csv = export_csv([dict(raw_label='=HYPERLINK("example")', net_amount=-1.5)]).decode("utf-8-sig")
-    assert '"\'=HYPERLINK(""example"")"' in csv
-    assert '"-1.5"' in csv
 
 
 @pytest.mark.parametrize("value,expected", [(4.7375, 4.737), (1.0625, 1.063), (-1.0625, -1.063)])

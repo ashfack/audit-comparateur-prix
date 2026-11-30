@@ -1,8 +1,5 @@
-"""Lecture Apps Script, export des données et état de chargement par session."""
+"""Lecture Apps Script et état de chargement par session."""
 
-import csv
-import io
-import re
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -13,26 +10,6 @@ import requests
 
 from grocery_audit.config import APPS_SCRIPT_URL, NETWORK_TIMEOUT
 from grocery_audit.data import DataError, normalize_master
-
-CSV_FIELDS = (
-    "ticket_id",
-    "date",
-    "store_brand",
-    "store_city",
-    "line_no",
-    "raw_label",
-    "canonical_id",
-    "canonical_name",
-    "category",
-    "tier",
-    "norm_qty",
-    "unit",
-    "gross_amount",
-    "discount_amount",
-    "net_amount",
-    "loyalty_amount",
-    "normalized_unit_price_ttc",
-)
 
 
 def fetch_master(url=None, *, timeout=NETWORK_TIMEOUT):
@@ -70,7 +47,7 @@ def fetch_master(url=None, *, timeout=NETWORK_TIMEOUT):
     finally:
         worker.shutdown(wait=False, cancel_futures=True)
     data, issues = normalize_master(raw)
-    return dict(raw=raw, data=data, issues=issues)
+    return dict(data=data, issues=issues)
 
 
 def load_session(state, loader=None):
@@ -83,16 +60,3 @@ def load_session(state, loader=None):
     except (DataError, ValueError) as error:
         state["source_error"] = str(error)
         state.pop("loaded_at", None)
-
-
-def export_csv(items):
-    def cell(value):
-        if isinstance(value, str) and re.match(r"\s*[=+@-]", value):
-            return "'" + value
-        return value
-
-    output = io.StringIO(newline="")
-    writer = csv.writer(output, delimiter=";", quoting=csv.QUOTE_ALL)
-    writer.writerow(CSV_FIELDS)
-    writer.writerows([[cell(item.get(key, "")) for key in CSV_FIELDS] for item in items])
-    return output.getvalue().encode("utf-8-sig")

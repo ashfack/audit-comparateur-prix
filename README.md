@@ -38,10 +38,6 @@ Aucun fichier JSON personnel n’est nécessaire dans le dépôt.
 - **Tickets** : recherche, dépliage global, montants et lignes annulées explicitement indiquées.
 - **Catalogue et alias** : référentiel, recherche et règles d’alias.
 
-Le CSV contient les lignes actives des filtres globaux. Une recherche propre à un
-onglet ne modifie pas ce périmètre. Le JSON exporté est la réponse originale reçue
-d’Apps Script, sans ajout des champs normalisés de l’interface.
-
 Les montants restent ceux de la version précédente. Les libellés précisent les
 **déductions déclarées** et la **fidélité acquise**, pour éviter de présenter une
 annulation comme une économie ou la fidélité future comme un paiement déjà récupéré.
@@ -51,11 +47,11 @@ annulation comme une économie ou la fidélité future comme un paiement déjà 
 | Fichier | Responsabilité |
 |---|---|
 | `app.py` | Point d’entrée minimal pour lancer Streamlit |
-| `src/grocery_audit/app.py` | Démarrage, chargement de session, erreurs, exports et quatre onglets |
+| `src/grocery_audit/app.py` | Démarrage, chargement de session, erreurs et quatre onglets |
 | `src/grocery_audit/config.py` | Version, schéma, URL Apps Script et délai réseau |
 | `src/grocery_audit/data.py` | Adaptation des champs JSON et contrôles de cohérence |
 | `src/grocery_audit/analysis.py` | Filtrage, totaux, agrégations et prix comparés ; aucun accès réseau ou Streamlit |
-| `src/grocery_audit/source.py` | Lecture HTTP, renouvellement de session et export CSV |
+| `src/grocery_audit/source.py` | Lecture HTTP et renouvellement de session |
 | `src/grocery_audit/views.py` | Widgets, tableaux, graphiques et formats d’affichage natifs |
 | `src/grocery_audit/__main__.py` | Contrôle développeur d’un fichier local, hors interface publiée |
 | `.streamlit/config.toml` | Thème et options Streamlit |
@@ -76,7 +72,7 @@ src/grocery_audit/
   app.py                     Composition et session
   analysis.py                Calculs
   data.py                    Normalisation et contrôles
-  source.py                  Lecture Drive et export
+  source.py                  Lecture Drive
   views.py                   Interface native
   config.py                  Paramètres
   __main__.py                Diagnostic CLI
@@ -95,7 +91,7 @@ Il disparaît avec la session ; un nouveau chargement de page ouvre une lecture 
 Il n’est écrit ni sur disque ni dans un cache global.
 
 Une actualisation retire l’ancien instantané **avant** la requête. En cas de panne,
-la page affiche l’erreur et un bouton Réessayer ; les anciens montants et les exports
+la page affiche l’erreur et un bouton Réessayer ; les anciens montants
 ne restent pas affichés. Les réponses tardives ne sont jamais affectées à la session.
 Le délai total de lecture est de 20 secondes, avec un délai réseau par opération
 de 10 secondes. Une opération déjà partie peut finir en arrière-plan après l’échéance ;
@@ -116,7 +112,7 @@ python -m pytest -q
 
 Les tests sont hors ligne et utilisent un jeu de données fictif. Ils couvrent
 notamment les packs multiples, `u`/`unit`, annulations, montants, erreurs HTTP,
-délai de lecture, export et interactions via `streamlit.testing.v1.AppTest`.
+délai de lecture et interactions via `streamlit.testing.v1.AppTest`.
 
 `tests/fixtures/legacy-results.json` contient les résultats de l’ancienne version
 JavaScript sur le jeu fictif : normalisation, huit périmètres et trente combinaisons

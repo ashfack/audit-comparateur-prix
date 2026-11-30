@@ -75,13 +75,12 @@ de `toFixed(3)` en JavaScript (par exemple 4,7375 → 4,737).
 - Un prix normalisé fourni reste affiché ; un écart supérieur à 0,001 avec le calcul est signalé.
 - Les rapprochements monétaires signalent les écarts supérieurs à un centime.
 
-La réponse brute est conservée séparément pour son export JSON. Les contrôles ne
-corrigent pas arbitrairement les montants fournis par la source.
+Les contrôles ne corrigent pas arbitrairement les montants fournis par la source.
 
 ## Annulations et base des KPI
 
 Une ligne `is_voided = true` reste visible dans le détail, mais est exclue des
-observations du comparateur, du CSV et des graphiques par catégorie ou gamme.
+observations du comparateur et des graphiques par catégorie ou gamme.
 
 Les **filtres d’enseigne et de mois sélectionnent des tickets entiers** : leurs
 KPI conservent les totaux déclarés. Les filtres de catégorie ou de gamme sélectionnent
