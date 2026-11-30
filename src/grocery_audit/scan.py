@@ -145,6 +145,59 @@ def receipt_aliases(receipts):
     return result
 
 
+def suggest_store(text, receipts):
+    """Recherche dans l'en-tête les enseignes et villes déjà observées dans le master."""
+    lines = [clean_label(line) for line in text.splitlines()[:25]]
+    lines = [line for line in lines if line]
+    pairs = {(r.store_brand, r.store_city) for r in receipts if r.store_brand and r.store_city}
+
+    def contains(needle, haystack):
+        return f" {needle} " in f" {haystack} "
+
+    brands = set()
+    for brand, _ in pairs:
+        name = clean_label(brand)
+        compact = name.replace(" ", "")
+        if any(
+            contains(name, line) or (len(compact) >= 5 and compact in line.replace(" ", "")) for line in lines
+        ):
+            brands.add(brand)
+    # « Carrefour » inclus dans « Carrefour Market » n'est pas une seconde enseigne détectée.
+    brands = {
+        brand
+        for brand in brands
+        if not any(
+            clean_label(brand) != clean_label(other) and contains(clean_label(brand), clean_label(other))
+            for other in brands
+        )
+    }
+    store = next(iter(brands)) if len(brands) == 1 else ""
+    cities, partial_cities = set(), set()
+    for _, city in pairs:
+        name = clean_label(city).replace("SAINT ", "ST ")
+        for line in lines:
+            line = line.replace("SAINT ", "ST ")
+            compact_city = name.replace(" ", "")
+            if contains(name, line) or (len(compact_city) >= 6 and compact_city in line.replace(" ", "")):
+                cities.add(city)
+                break
+            # Les tickets abrègent parfois « Saint-Brice-sous-Forêt » en « St Brice ».
+            words = name.split()
+            if len(words) >= 3 and words[0] == "ST" and contains(" ".join(words[:2]), line):
+                partial_cities.add(city)
+                break
+    cities = cities or partial_cities
+    if store:
+        allowed = {city for brand, city in pairs if brand == store}
+        cities &= allowed
+    elif len(brands) > 1 and len(cities) == 1:
+        matching = {brand for brand, city in pairs if brand in brands and city in cities}
+        if len(matching) == 1:
+            store = next(iter(matching))
+    city = next(iter(cities)) if len(cities) == 1 else ""
+    return store, city
+
+
 def parse_amount(value):
     try:
         return float(Decimal(value.replace(",", ".")))

@@ -16,6 +16,7 @@ from grocery_audit.scan import (
     receipt_aliases,
     recognize,
     suggested_product,
+    suggest_store,
 )
 
 logger = logging.getLogger(__name__)
@@ -122,8 +123,9 @@ def scanner_view(data):
     st.warning(t("scan.check_note"))
     st.caption(t("scan.prefill_note"))
     st.caption(t("scan.financial_prefill_note"))
-    store = st.text_input(t("scan.store"), key="scan_store")
-    city = st.text_input(t("scan.city"), key="scan_city")
+    suggested_store, suggested_city = suggest_store(draft.text, data.receipts)
+    store = st.text_input(t("scan.store"), value=suggested_store, key="scan_store")
+    city = st.text_input(t("scan.city"), value=suggested_city, key="scan_city")
     date_text = st.text_input(
         t("scan.date"), value=draft.date or "", key="scan_date", placeholder="AAAA-MM-JJ"
     )

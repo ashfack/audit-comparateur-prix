@@ -276,3 +276,37 @@ def test_store_wide_discount_is_not_assigned_to_the_last_unknown_line(raw):
     lines = [SuggestedLine("POMME", 2, (), discount_amount=1), SuggestedLine("POIRE", 3, ())]
     result, _, _, _ = reconcile_financials(lines, [], [], 5, 3, 2, None)
     assert result[1].discount_amount is None
+
+
+def test_store_and_city_matching_handles_long_names_and_accents():
+    from grocery_audit.models import Receipt
+    from grocery_audit.scan import suggest_store
+
+    def receipt(brand, city):
+        return Receipt("1", "", brand, city, 0, 0, 0, 0, ())
+
+    records = [
+        receipt("Carrefour", "SAINT-BRICE-SOUS-FORET"),
+        receipt("Carrefour Market", "LUZARCHES"),
+        receipt("E.Leclerc", "MOISSELLES DOMONT"),
+    ]
+    assert suggest_store("Carrefour Market\nLuzarches", records) == ("Carrefour Market", "LUZARCHES")
+    assert suggest_store("CARREFOUR\nST BRICE BIENVENUE", records) == ("Carrefour", "SAINT-BRICE-SOUS-FORET")
+    assert suggest_store("C E N T RE E . L E C L E RC\nMO I S S E L L E S D OMO N T", records) == (
+        "E.Leclerc",
+        "MOISSELLES DOMONT",
+    )
+    assert suggest_store("ST BRICE", records) == ("", "SAINT-BRICE-SOUS-FORET")
+    assert suggest_store("ENSEIGNE INCONNUE\nAUTREVILLE", records) == ("", "")
+
+
+def test_store_and_city_ambiguities_are_not_silently_chosen():
+    from grocery_audit.models import Receipt
+    from grocery_audit.scan import suggest_store
+
+    records = [
+        Receipt("1", "", "Shop One", "SAINT-MARTIN-DU-NORD", 0, 0, 0, 0, ()),
+        Receipt("2", "", "Shop One", "SAINT-MARTIN-DU-SUD", 0, 0, 0, 0, ()),
+    ]
+    assert suggest_store("SHOP ONE\nST MARTIN", records) == ("Shop One", "")
+    assert suggest_store("SHOP ONE\nST MARTIN DU NORD", records) == ("Shop One", "SAINT-MARTIN-DU-NORD")
